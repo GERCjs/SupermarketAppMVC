@@ -4,13 +4,13 @@
  *
  * Exports an object with methods:
  *  - getAllProducts(callback)
- *  - getProductById(productId, callback)
+ *  - getProductById(id, callback)
  *  - addProduct(product, callback)
- *  - updateProduct(productId, product, callback)
- *  - deleteProduct(productId, callback)
+ *  - updateProduct(id, product, callback)
+ *  - deleteProduct(id, callback)
  *
  * SQL queries operate on a `students` table with fields:
- *   productId, productName, quantity, price, image
+ *   id, productName, quantity, price, image
  */
 
 const db = require('../db');
@@ -21,7 +21,7 @@ const ProductModel = {
 	 * callback(err, results)
 	 */
 	getAllProducts(callback) {
-		const sql = 'SELECT productId, productName, quantity, price, image FROM students';
+		const sql = 'SELECT id, productName, quantity, price, image FROM products';
 		db.query(sql, (err, results) => {
 			return callback(err, results);
 		});
@@ -31,9 +31,9 @@ const ProductModel = {
 	 * Get a single product by ID
 	 * callback(err, product|null)
 	 */
-	getProductById(productId, callback) {
-		const sql = 'SELECT productId, productName, quantity, price, image FROM students WHERE productId = ? LIMIT 1';
-		db.query(sql, [productId], (err, results) => {
+	getProductById(id, callback) {
+		const sql = 'SELECT id, productName, quantity, price, image FROM products WHERE id = ? LIMIT 1';
+		db.query(sql, [id], (err, results) => {
 			if (err) return callback(err);
 			const product = results && results.length ? results[0] : null;
 			return callback(null, product);
@@ -46,7 +46,7 @@ const ProductModel = {
 	 * callback(err, insertInfo)
 	 */
 	addProduct(product, callback) {
-		const sql = 'INSERT INTO students (productName, quantity, price, image) VALUES (?, ?, ?, ?)';
+		const sql = 'INSERT INTO products (productName, quantity, price, image) VALUES (?, ?, ?, ?)';
 		const params = [product.productName, product.quantity, product.price, product.image];
 		db.query(sql, params, (err, result) => {
 			if (err) return callback(err);
@@ -60,9 +60,9 @@ const ProductModel = {
 	 * product: { productName, quantity, price, image }
 	 * callback(err, updateInfo)
 	 */
-	updateProduct(productId, product, callback) {
-		const sql = 'UPDATE students SET productName = ?, quantity = ?, price = ?, image = ? WHERE productId = ?';
-		const params = [product.productName, product.quantity, product.price, product.image, productId];
+	updateProduct(id, product, callback) {
+		const sql = 'UPDATE products SET productName = ?, quantity = ?, price = ?, image = ? WHERE id = ?';
+		const params = [product.productName, product.quantity, product.price, product.image, id];
 		db.query(sql, params, (err, result) => {
 			if (err) return callback(err);
 			// return affectedRows for confirmation
@@ -74,9 +74,9 @@ const ProductModel = {
 	 * Delete a product by ID
 	 * callback(err, deleteInfo)
 	 */
-	deleteProduct(productId, callback) {
-		const sql = 'DELETE FROM students WHERE productId = ?';
-		db.query(sql, [productId], (err, result) => {
+	deleteProduct(id, callback) {
+		const sql = 'DELETE FROM products WHERE id = ?';
+		db.query(sql, [id], (err, result) => {
 			if (err) return callback(err);
 			return callback(null, { affectedRows: result.affectedRows });
 		});
