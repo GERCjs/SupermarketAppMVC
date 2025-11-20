@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Order History</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Bootstrap and Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <style>
+    .order-card {
+      border-radius: 10px;
+      transition: box-shadow 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      border: 1px solid #ececec;
+    }
+    .order-card:hover {
+      box-shadow: 0 8px 32px rgba(13,110,253,0.13);
+      border: 1.5px solid #0d6efd;
+    }
+    .order-table thead {
+      background: #e8f0fe;
+    }
+    .item-img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 7px;
+      border: 1px solid #e6e6e6;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar Include -->
+  <%- include('partials/navbar', { user: user }) %>
+
+  <div class="container py-5">
+    <div class="row">
+      <div class="col-12 mb-4 text-center">
+        <h2 class="text-primary mb-3">Your Order History</h2>
+      </div>
+      <% if (orders && orders.length > 0) { %>
+        <% orders.forEach(function(order) { %>
+          <div class="col-12 mb-4">
+            <div class="order-card p-4">
+              <div class="mb-2 d-flex flex-wrap justify-content-between align-items-center">
+                <div>
+                  <span class="badge bg-primary me-2">Order #<%= order.id %></span>
+                  <span class="text-muted">Date: <%= order.date %></span>
+                </div>
+                <span class="fw-bold text-success text-end">Total: $<%= order.total.toFixed(2) %></span>
+              </div>
+              <div class="table-responsive">
+                <table class="table order-table align-middle small mb-0">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Image</th>
+                      <th>Qty</th>
+                      <th>Price</th>
+                      <th>Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% order.items.forEach(function(item) { %>
+                      <tr>
+                        <td><%= item.productName %></td>
+                        <td><img src="/images/<%= item.image %>" alt="<%= item.productName %>" class="item-img"></td>
+                        <td><%= item.quantity %></td>
+                        <td>$<%= item.price.toFixed(2) %></td>
+                        <td>$<%= (item.price * item.quantity).toFixed(2) %></td>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+              <div class="mt-2 text-end text-secondary" style="font-size: 0.92em;">
+                Transaction ID: <%= order.transactionId %>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      <% } else { %>
+        <div class="col-12 text-center text-muted mb-5">
+          <i class="bi bi-card-list" style="font-size: 2.1rem;"></i>
+          <div class="mt-2">You have not made any orders yet.</div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
