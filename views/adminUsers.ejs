@@ -1,0 +1,47 @@
+<%- include('partial/navbar', { user: user }) %>
+
+<div class="container py-5">
+  <h2>User Management</h2>
+
+  <% if (typeof messages !== 'undefined' && messages.length > 0) { %>
+    <div class="alert alert-success">
+      <% messages.forEach(m => { %>
+        <p><%= m %></p>
+      <% }); %>
+    </div>
+  <% } %>
+
+  <% if (typeof errors !== 'undefined' && errors.length > 0) { %>
+    <div class="alert alert-danger">
+      <% errors.forEach(e => { %>
+        <p><%= e %></p>
+      <% }); %>
+    </div>
+  <% } %>
+
+  <table class="table table-striped table-hover text-center align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>ID</th>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% users.forEach(u => { %>
+        <tr>
+          <td><%= u.id %></td>
+          <td><%= u.username %></td>
+          <td><%= u.email %></td>
+          <td><%= u.role %></td>
+          <td>
+            <a href="/admin/users/edit/<%= u.id %>" class="btn btn-sm btn-warning me-1">Edit</a>
+            <a href="/admin/users/delete/<%= u.id %>" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this user?');">Delete</a>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
