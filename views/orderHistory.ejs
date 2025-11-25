@@ -2,93 +2,345 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Order History</title>
+  <title>Order History - Your Orders</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- Bootstrap and Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
   <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 2rem 0;
+    }
+    .page-header {
+      background: white;
+      border-radius: 20px;
+      padding: 3rem 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      text-align: center;
+      animation: fadeInDown 0.6s ease-out;
+    }
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .page-header h2 {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 800;
+      font-size: 2.5rem;
+    }
     .order-card {
-      border-radius: 10px;
-      transition: box-shadow 0.2s;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
-      border: 1px solid #ececec;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+      margin-bottom: 2rem;
+      overflow: hidden;
+      transition: all 0.4s;
+      border: 3px solid transparent;
+      animation: fadeInUp 0.6s ease-out;
+    }
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
     .order-card:hover {
-      box-shadow: 0 8px 32px rgba(13,110,253,0.13);
-      border: 1.5px solid #0d6efd;
+      transform: translateY(-8px);
+      box-shadow: 0 15px 50px rgba(102, 126, 234, 0.3);
+      border-color: #667eea;
     }
-    .order-table thead {
-      background: #e8f0fe;
+    .order-header {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .order-header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -10%;
+      width: 200px;
+      height: 200px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 50%;
+    }
+    .order-badge {
+      background: rgba(255,255,255,0.3);
+      padding: 0.75rem 1.5rem;
+      border-radius: 30px;
+      display: inline-block;
+      font-weight: 700;
+      font-size: 1.1rem;
+      backdrop-filter: blur(10px);
+    }
+    .order-content {
+      padding: 2rem;
+    }
+    .item-card {
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      border-radius: 15px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      transition: all 0.3s;
+      border: 2px solid transparent;
+    }
+    .item-card:hover {
+      background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+      transform: translateX(10px);
+      border-color: #667eea;
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.2);
     }
     .item-img {
-      width: 56px;
-      height: 56px;
+      width: 80px;
+      height: 80px;
       object-fit: cover;
-      border-radius: 7px;
-      border: 1px solid #e6e6e6;
+      border-radius: 15px;
+      border: 3px solid white;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+    .order-footer {
+      background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+      padding: 1.5rem 2rem;
+      border-top: 3px dashed #dee2e6;
+    }
+    .total-badge {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      color: white;
+      padding: 1rem 2rem;
+      border-radius: 30px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      display: inline-block;
+      box-shadow: 0 5px 20px rgba(17, 153, 142, 0.3);
+    }
+    .empty-state {
+      background: white;
+      border-radius: 20px;
+      padding: 5rem 3rem;
+      text-align: center;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      animation: fadeInUp 0.6s ease-out;
+    }
+    .empty-state-icon {
+      font-size: 6rem;
+      color: #dee2e6;
+      margin-bottom: 2rem;
+    }
+    .status-badge {
+      background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    }
+    .status-badge.pending {
+      background: linear-gradient(135deg, #ffd89b 0%, #ff9a56 100%);
+    }
+    .transaction-id {
+      background: rgba(102, 126, 234, 0.15);
+      padding: 0.75rem 1.25rem;
+      border-radius: 12px;
+      font-family: 'Courier New', monospace;
+      font-size: 1rem;
+      font-weight: 600;
+      border: 2px solid rgba(102, 126, 234, 0.3);
+    }
+    .stats-card {
+      background: white;
+      border-radius: 20px;
+      padding: 2rem;
+      text-align: center;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+      transition: all 0.3s;
+      border: 3px solid transparent;
+    }
+    .stats-card:hover {
+      transform: translateY(-5px);
+      border-color: #667eea;
+      box-shadow: 0 15px 40px rgba(102, 126, 234, 0.3);
+    }
+    .stats-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
     }
   </style>
 </head>
 <body>
-  <!-- Navbar Include -->
   <%- include('partials/navbar', { user: user }) %>
 
-  <div class="container py-5">
-    <div class="row">
-      <div class="col-12 mb-4 text-center">
-        <h2 class="text-primary mb-3">Your Order History</h2>
-      </div>
-      <% if (orders && orders.length > 0) { %>
-        <% orders.forEach(function(order) { %>
-          <div class="col-12 mb-4">
-            <div class="order-card p-4">
-              <div class="mb-2 d-flex flex-wrap justify-content-between align-items-center">
-                <div>
-                  <span class="badge bg-primary me-2">Order #<%= order.id %></span>
-                  <span class="text-muted">Date: <%= order.date %></span>
+  <div class="container">
+    <!-- Page Header -->
+    <div class="page-header">
+      <h2 class="mb-3">
+        <i class="bi bi-clock-history me-3"></i>Your Order History
+      </h2>
+      <p class="text-muted fs-5 mb-0">Track and review all your past orders</p>
+    </div>
+
+    <!-- Orders List -->
+    <% if (orders && orders.length > 0) { %>
+      <div class="row">
+        <% orders.forEach(function(order, index) { %>
+          <div class="col-12" data-anim-delay="<%= (index * 0.1) %>">
+            <div class="order-card">
+              <!-- Order Header -->
+              <div class="order-header">
+                <div class="row align-items-center position-relative">
+                  <div class="col-md-6">
+                    <div class="order-badge">
+                      <i class="bi bi-receipt me-2"></i>Order #<%= order.id %>
+                    </div>
+                    <div class="mt-3 opacity-90">
+                      <i class="bi bi-calendar3 me-2"></i>
+                      <span><%= order.date %></span>
+                    </div>
+                  </div>
+                  <div class="col-md-6 text-md-end mt-3 mt-md-0 position-relative">
+                    <div class="mb-3">
+                      <span class="status-badge pending">
+                        <i class="bi bi-hourglass-split me-2"></i><%= order.status || 'Pending' %>
+                      </span>
+                    </div>
+                    <div class="opacity-90">
+                      <i class="bi bi-credit-card me-2"></i>
+                      <span class="fw-bold"><%= order.paymentMethod %></span>
+                    </div>
+                  </div>
                 </div>
-                <span class="fw-bold text-success text-end">Total: $<%= order.total.toFixed(2) %></span>
               </div>
-              <div class="table-responsive">
-                <table class="table order-table align-middle small mb-0">
-                  <thead>
-                    <tr>
-                      <th>Product</th>
-                      <th>Image</th>
-                      <th>Qty</th>
-                      <th>Price</th>
-                      <th>Subtotal</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <% order.items.forEach(function(item) { %>
-                      <tr>
-                        <td><%= item.productName %></td>
-                        <td><img src="/images/<%= item.image %>" alt="<%= item.productName %>" class="item-img"></td>
-                        <td><%= item.quantity %></td>
-                        <td>$<%= item.price.toFixed(2) %></td>
-                        <td>$<%= (item.price * item.quantity).toFixed(2) %></td>
-                      </tr>
-                    <% }) %>
-                  </tbody>
-                </table>
+
+              <!-- Order Content -->
+              <div class="order-content">
+                <h6 class="mb-4 text-muted">
+                  <i class="bi bi-box-seam me-2"></i>Order Items (<%= order.items.length %> items)
+                </h6>
+
+                <div class="row">
+                  <% order.items.forEach(function(item) { %>
+                    <div class="col-md-6 mb-3">
+                      <div class="item-card">
+                        <img src="/images/<%= item.image %>" alt="<%= item.productName %>" class="item-img me-3">
+                        <div class="flex-grow-1">
+                          <div class="fw-bold mb-2 fs-6"><%= item.productName %></div>
+                          <div class="text-muted small">
+                            <span class="me-3">
+                              <i class="bi bi-box me-1"></i>Qty: <strong><%= item.quantity %></strong>
+                            </span>
+                            <span>
+                              <i class="bi bi-tag me-1"></i>$<strong><%= item.price.toFixed(2) %></strong>
+                            </span>
+                          </div>
+                        </div>
+                        <div class="text-end">
+                          <div class="fw-bold text-primary fs-5">$<%= (item.price * item.quantity).toFixed(2) %></div>
+                        </div>
+                      </div>
+                    </div>
+                  <% }) %>
+                </div>
               </div>
-              <div class="mt-2 text-end text-secondary" style="font-size: 0.92em;">
-                Transaction ID: <%= order.transactionId %>
+
+              <!-- Order Footer -->
+              <div class="order-footer">
+                <div class="row align-items-center">
+                  <div class="col-md-6 mb-3 mb-md-0">
+                    <small class="text-muted d-block mb-2 fw-bold">
+                      <i class="bi bi-hash me-1"></i>Transaction ID:
+                    </small>
+                    <div class="transaction-id">
+                      <%= order.transactionId %>
+                    </div>
+                  </div>
+                  <div class="col-md-6 text-md-end">
+                    <small class="text-muted d-block mb-2 fw-bold">Total Amount Paid</small>
+                    <div class="total-badge">
+                      <i class="bi bi-currency-dollar me-2"></i><%= order.total.toFixed(2) %>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         <% }) %>
-      <% } else { %>
-        <div class="col-12 text-center text-muted mb-5">
-          <i class="bi bi-card-list" style="font-size: 2.1rem;"></i>
-          <div class="mt-2">You have not made any orders yet.</div>
+      </div>
+
+      <!-- Summary Stats -->
+      <div class="row mt-5">
+        <div class="col-md-4 mb-4">
+          <div class="stats-card">
+            <i class="bi bi-bag-check-fill stats-icon text-primary"></i>
+            <h2 class="mb-2 fw-bold"><%= orders.length %></h2>
+            <p class="text-muted mb-0 fw-semibold">Total Orders</p>
+          </div>
         </div>
-      <% } %>
+        <div class="col-md-4 mb-4">
+          <div class="stats-card">
+            <i class="bi bi-currency-dollar stats-icon text-success"></i>
+            <h2 class="mb-2 fw-bold">$<%= orders.reduce((sum, o) => sum + o.total, 0).toFixed(2) %></h2>
+            <p class="text-muted mb-0 fw-semibold">Total Spent</p>
+          </div>
+        </div>
+        <div class="col-md-4 mb-4">
+          <div class="stats-card">
+            <i class="bi bi-box-seam stats-icon text-info"></i>
+            <h2 class="mb-2 fw-bold"><%= orders.reduce((sum, o) => sum + o.items.length, 0) %></h2>
+            <p class="text-muted mb-0 fw-semibold">Total Items Purchased</p>
+          </div>
+        </div>
+      </div>
+
+    <% } else { %>
+      <!-- Empty State -->
+      <div class="empty-state">
+        <i class="bi bi-inbox empty-state-icon"></i>
+        <h3 class="mb-3">No Orders Yet</h3>
+        <p class="text-muted mb-4 fs-5">You haven't placed any orders. Start shopping to see your order history here!</p>
+        <a href="/shopping" class="btn btn-primary btn-lg">
+          <i class="bi bi-shop me-2"></i>Start Shopping Now
+        </a>
+      </div>
+    <% } %>
+
+    <!-- Back to Shopping -->
+    <div class="text-center mt-5">
+      <a href="/shopping" class="btn btn-light btn-lg shadow">
+        <i class="bi bi-arrow-left me-2"></i>Continue Shopping
+      </a>
     </div>
   </div>
 
+  <script>
+    // apply animation delays from data attributes to avoid embedding EJS in inline CSS
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('[data-anim-delay]').forEach(function(el) {
+        var d = el.getAttribute('data-anim-delay');
+        if (d !== null) {
+          el.style.animationDelay = d + 's';
+        }
+      });
+    });
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

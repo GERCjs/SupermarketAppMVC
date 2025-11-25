@@ -7,94 +7,259 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
   <style>
+    body {
+      background: #f5f7fa;
+    }
+    .cart-container {
+      min-height: 100vh;
+      padding: 2rem 0;
+    }
+    .cart-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 2rem;
+      border-radius: 15px;
+      margin-bottom: 2rem;
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+    }
+    .cart-card {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+      padding: 2rem;
+      margin-bottom: 2rem;
+    }
     .img-thumbnail {
       max-width: 80px;
-      height: auto;
-      border-radius: 6px;
+      height: 80px;
+      border-radius: 10px;
       object-fit: cover;
+      border: 2px solid #e9ecef;
+    }
+    .table thead {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .table thead th {
+      border: none;
+      font-weight: 600;
+      padding: 1rem;
+    }
+    .quantity-input {
+      width: 80px;
+      text-align: center;
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+    }
+    .quantity-input:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    .order-summary {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+      border-radius: 15px;
+      padding: 2rem;
+      box-shadow: 0 5px 20px rgba(240, 147, 251, 0.3);
+    }
+    .btn-checkout {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      border: none;
+      padding: 15px 30px;
+      font-weight: 600;
+      font-size: 1.1rem;
+      transition: all 0.3s;
+      color: white;
+    }
+    .btn-checkout:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(56, 239, 125, 0.4);
+      color: white;
+    }
+    .empty-cart-icon {
+      font-size: 6rem;
+      color: #dee2e6;
+    }
+    .price-tag {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 700;
+    }
+    .btn-update {
+      background: #667eea;
+      border: none;
+      color: white;
+    }
+    .btn-update:hover {
+      background: #5568d3;
+      color: white;
     }
   </style>
 </head>
 <body>
   <%- include('partials/navbar', { user: user }) %>
 
-  <div class="container py-5">
-    <h2 class="mb-4 text-primary">Shopping Cart</h2>
-
-    <% if (!cart || cart.length === 0) { %>
-      <div class="alert alert-info">Your cart is empty.</div>
-      <a href="/shopping" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-2"></i>Continue Shopping
-      </a>
-    <% } else { %>
-      <form action="/checkout" method="POST">
-        <div class="table-responsive">
-          <table class="table table-bordered align-middle text-center">
-            <thead class="table-light">
-              <tr>
-                <th>Product Name</th>
-                <th>Image</th>
-                <th>Quantity</th>
-                <th>Price</th>
-                <th>Subtotal</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% let total = 0; %>
-              <% cart.forEach(item => { %>
-                <tr>
-                  <td><%= item.productName %></td>
-                  <td>
-                    <img src="/images/<%= item.image %>" alt="<%= item.productName %>" class="img-thumbnail" />
-                  </td>
-                  <td>
-                    <form action="/cart/update/<%= item.id %>" method="POST" class="d-inline-flex align-items-center">
-                      <input type="number" name="quantity" value="<%= item.quantity %>" min="1" class="form-control form-control-sm" style="width: 70px;" />
-                      <button type="submit" class="btn btn-sm btn-primary ms-2">Update</button>
-                    </form>
-                  </td>
-                  <td>$<%= item.price.toFixed(2) %></td>
-                  <td>$<%= (item.price * item.quantity).toFixed(2) %></td>
-                  <td>
-                    <!-- Remove item button -->
-                    <form action="/cart/remove/<%= item.id %>" method="POST" style="display: inline;" onsubmit="return confirm('Remove this item from cart?');">
-                      <button type="submit" class="btn btn-sm btn-danger">
-                        <i class="bi bi-trash"></i> Remove
-                      </button>
-                    </form>
-                  </td>
-                </tr>
-                <% total += item.price * item.quantity; %>
-              <% }); %>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="d-flex justify-content-between align-items-center my-4">
-          <h5>Total: $<%= total.toFixed(2) %></h5>
+  <div class="cart-container">
+    <div class="container">
+      <!-- Cart Header -->
+      <div class="cart-header">
+        <div class="d-flex justify-content-between align-items-center">
           <div>
-            <button type="submit" class="btn btn-success btn-lg me-2">
-              <i class="bi bi-bag-check me-2"></i>Checkout
-            </button>
+            <h2 class="mb-2">
+              <i class="bi bi-cart3 me-2"></i>Shopping Cart
+            </h2>
+            <p class="mb-0 opacity-90">Review your items before checkout</p>
+          </div>
+          <div class="text-end">
+            <i class="bi bi-bag-check" style="font-size: 3rem;"></i>
           </div>
         </div>
-      </form>
-
-      <div class="d-flex justify-content-between">
-        <a href="/shopping" class="btn btn-outline-secondary">
-          <i class="bi bi-arrow-left me-2"></i>Continue Shopping
-        </a>
-        <!-- Clear Cart button -->
-        <form action="/cart/clear" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to clear your entire cart?');">
-          <button type="submit" class="btn btn-outline-danger">
-            <i class="bi bi-trash3 me-2"></i>Clear Cart
-          </button>
-        </form>
       </div>
-    <% } %>
+
+      <% if (!cart || cart.length === 0) { %>
+        <!-- Empty Cart -->
+        <div class="cart-card text-center py-5">
+          <i class="bi bi-cart-x empty-cart-icon"></i>
+          <h3 class="mt-4 mb-3">Your cart is empty</h3>
+          <p class="text-muted mb-4">Looks like you haven't added any items to your cart yet.</p>
+          <a href="/shopping" class="btn btn-primary btn-lg">
+            <i class="bi bi-shop me-2"></i>Start Shopping
+          </a>
+        </div>
+      <% } else { %>
+        <div class="row">
+          <!-- Cart Items -->
+          <div class="col-lg-8 mb-4">
+            <div class="cart-card">
+              <h5 class="mb-4">
+                <i class="bi bi-bag-check me-2 text-primary"></i>Cart Items (<%= cart.length %>)
+              </h5>
+              
+              <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Image</th>
+                      <th>Price</th>
+                      <th>Quantity</th>
+                      <th>Subtotal</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% cart.forEach(item => { %>
+                      <tr>
+                        <td>
+                          <div class="fw-semibold"><%= item.productName %></div>
+                        </td>
+                        <td>
+                          <img src="/images/<%= item.image %>" alt="<%= item.productName %>" class="img-thumbnail" />
+                        </td>
+                        <td>
+                          <span class="price-tag fs-5">$<%= item.price.toFixed(2) %></span>
+                        </td>
+                        <td>
+                          <form action="/cart/update/<%= item.id %>" method="POST" class="d-inline-flex align-items-center gap-2">
+                            <input type="number" name="quantity" value="<%= item.quantity %>" min="1" max="99" class="form-control form-control-sm quantity-input" />
+                            <button type="submit" class="btn btn-sm btn-update">
+                              <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                          </form>
+                        </td>
+                        <td>
+                          <span class="fw-bold fs-5">$<%= (item.price * item.quantity).toFixed(2) %></span>
+                        </td>
+                        <td>
+                          <form action="/cart/remove/<%= item.id %>" method="POST" style="display: inline;" onsubmit="return confirm('Remove this item from cart?');">
+                            <button type="submit" class="btn btn-sm btn-danger">
+                              <i class="bi bi-trash"></i>
+                            </button>
+                          </form>
+                        </td>
+                      </tr>
+                    <% }); %>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="d-flex justify-content-between mt-4">
+                <a href="/shopping" class="btn btn-outline-secondary btn-lg">
+                  <i class="bi bi-arrow-left me-2"></i>Continue Shopping
+                </a>
+                <form action="/cart/clear" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to clear your entire cart?');">
+                  <button type="submit" class="btn btn-outline-danger btn-lg">
+                    <i class="bi bi-trash3 me-2"></i>Clear Cart
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Order Summary -->
+          <div class="col-lg-4 mb-4">
+            <div class="cart-card">
+              <h5 class="mb-4">
+                <i class="bi bi-calculator me-2 text-primary"></i>Order Summary
+              </h5>
+
+              <% let total = 0; %>
+              <% cart.forEach(item => { total += item.price * item.quantity; }); %>
+
+              <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
+                <span class="text-muted">Subtotal (<%= cart.length %> items)</span>
+                <span class="fw-bold">$<%= total.toFixed(2) %></span>
+              </div>
+
+              <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
+                <span class="text-muted">Delivery Fee</span>
+                <span class="fw-bold">$5.00</span>
+              </div>
+
+              <div class="order-summary mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <small class="opacity-75">Total Amount</small>
+                    <h2 class="mb-0 fw-bold">$<%= (total + 5).toFixed(2) %></h2>
+                  </div>
+                  <i class="bi bi-check-circle fs-1"></i>
+                </div>
+              </div>
+
+              <!-- CHECKOUT BUTTON - THIS SHOULD WORK -->
+              <a href="/checkout" class="btn btn-checkout w-100 btn-lg mb-3">
+                <i class="bi bi-credit-card me-2"></i>Proceed to Checkout
+              </a>
+
+              <div class="text-center">
+                <small class="text-muted">
+                  <i class="bi bi-shield-check me-1"></i>Secure Checkout Guaranteed
+                </small>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% } %>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <!-- Debug Script - Check this in browser console -->
+  <script>
+    console.log('Cart page loaded');
+    console.log('Checkout button exists:', document.querySelector('a[href="/checkout"]') !== null);
+    
+    // Add click event listener to checkout button for debugging
+    const checkoutBtn = document.querySelector('a[href="/checkout"]');
+    if (checkoutBtn) {
+      checkoutBtn.addEventListener('click', function(e) {
+        console.log('Checkout button clicked!');
+        console.log('Redirecting to:', this.href);
+      });
+    }
+  </script>
 </body>
-</html>
+</html
