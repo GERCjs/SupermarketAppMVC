@@ -214,7 +214,7 @@ const userController = {
         return res.redirect('/inventory');
       }
 
-      res.render('user-list', {
+      res.render('adminUsers', {
         users: users,
         user: req.session.user,
         messages: req.flash('success'),

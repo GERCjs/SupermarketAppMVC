@@ -86,7 +86,7 @@ const supermarketController = {
 				return res.redirect('/inventory');
 			}
 			if (!product) return res.status(404).send('Product not found');
-			return res.render('updateProduct', { product, user: req.session.user });
+			return res.render('editProduct', { product, user: req.session.user });
 		});
 	},
 
@@ -98,7 +98,7 @@ const supermarketController = {
 		const { name, quantity, price, currentImage } = req.body || {};
 		if (!name) {
 			req.flash('error', 'productName is required');
-			return res.redirect(`/updateProduct/${id}`);
+			return res.redirect(`/editProduct/${id}`);
 		}
 
 		const image = req.file ? req.file.filename : (currentImage || null);
@@ -114,7 +114,7 @@ const supermarketController = {
 			if (err) {
 				console.error('Error updating product:', err);
 				req.flash('error', 'Failed to update product');
-				return res.redirect(`/updateProduct/${id}`);
+				return res.redirect(`/editProduct/${id}`);
 			}
 			if (info.affectedRows === 0) {
 				req.flash('error', 'Product not found');

@@ -38,11 +38,13 @@ const User = {
 
     // Update user profile
     updateUser: (id, userData, callback) => {
-        const { username, email, address, contact } = userData;
-        const sql = 'UPDATE users SET username = ?, email = ?, address = ?, contact = ? WHERE id = ?';
-        
-        connection.query(sql, [username, email, address, contact, id], callback);
+        const { username, email, address, contact, role } = userData;
+        const sql = 'UPDATE users SET username = ?, email = ?, address = ?, contact = ?, role = ? WHERE id = ?';
+
+        connection.query(sql, [username, email, address, contact, role, id], callback);
     },
+
+
 
     // Verify current password
     verifyPassword: (id, password, callback) => {
