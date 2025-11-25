@@ -119,120 +119,126 @@
         </div>
 
         <form action="/checkout" method="POST" class="p-4">
-          <div class="row">
-            <!-- Left Column: Forms -->
-            <div class="col-lg-7">
-              <h5 class="section-title">
+    <div class="row">
+        <!-- Left Column: Forms -->
+        <div class="col-lg-7">
+            <h5 class="section-title">
                 <i class="bi bi-truck me-2"></i>Delivery Information
-              </h5>
-              
-              <div class="mb-3">
+            </h5>
+            
+            <div class="mb-3">
                 <label for="fullName" class="form-label">Full Name <span class="text-danger">*</span></label>
                 <input type="text" class="form-control" id="fullName" name="fullName" 
                        value="<%= user.username %>" required>
-              </div>
+            </div>
 
-              <div class="mb-3">
+            <div class="mb-3">
                 <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
                 <input type="email" class="form-control" id="email" name="email" 
                        value="<%= user.email %>" required>
-              </div>
+            </div>
 
-              <div class="mb-3">
+            <div class="mb-3">
                 <label for="contact" class="form-label">Contact Number <span class="text-danger">*</span></label>
                 <input type="tel" class="form-control" id="contact" name="contact" 
                        value="<%= user.contact %>" required>
-              </div>
+            </div>
 
-              <div class="mb-3">
+            <div class="mb-3">
                 <label for="address" class="form-label">Delivery Address <span class="text-danger">*</span></label>
                 <textarea class="form-control" id="address" name="address" rows="3" required><%= user.address %></textarea>
-              </div>
+            </div>
 
-              <div class="mb-4">
+            <div class="mb-4">
                 <label for="notes" class="form-label">Order Notes (Optional)</label>
                 <textarea class="form-control" id="notes" name="notes" rows="2" 
                           placeholder="Special instructions..."></textarea>
-              </div>
+            </div>
 
-              <h5 class="section-title">
+            <h5 class="section-title">
                 <i class="bi bi-credit-card me-2"></i>Payment Method
-              </h5>
+            </h5>
 
-              <div class="payment-option">
+            <div class="payment-option">
                 <input class="form-check-input" type="radio" name="paymentMethod" 
                        id="cod" value="Cash on Delivery" checked>
                 <label class="form-check-label ms-2" for="cod">
-                  <i class="bi bi-cash-stack me-2"></i>Cash on Delivery
+                    <i class="bi bi-cash-stack me-2"></i>Cash on Delivery
                 </label>
-              </div>
+            </div>
 
-              <div class="payment-option">
+            <div class="payment-option">
                 <input class="form-check-input" type="radio" name="paymentMethod" 
                        id="card" value="Credit/Debit Card">
                 <label class="form-check-label ms-2" for="card">
-                  <i class="bi bi-credit-card me-2"></i>Credit/Debit Card
+                    <i class="bi bi-credit-card me-2"></i>Credit/Debit Card
                 </label>
-              </div>
+            </div>
 
-              <div class="payment-option">
+            <div class="payment-option">
                 <input class="form-check-input" type="radio" name="paymentMethod" 
                        id="online" value="Online Banking">
                 <label class="form-check-label ms-2" for="online">
-                  <i class="bi bi-bank me-2"></i>Online Banking
+                    <i class="bi bi-bank me-2"></i>Online Banking
                 </label>
-              </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Order Summary -->
+        <div class="col-lg-5">
+            <h5 class="section-title">
+                <i class="bi bi-receipt me-2"></i>Order Summary
+            </h5>
+
+            <div class="order-summary-box">
+                <% cart.forEach((item) => { %>
+                    <div class="item-row">
+                        <img src="/images/<%= item.image %>" alt="<%= item.productName %>" class="item-img me-3">
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold"><%= item.productName %></div>
+                            <small class="text-muted">Qty: <%= item.quantity %> × $<%= item.price.toFixed(2) %></small>
+                        </div>
+                        <div class="fw-bold text-primary">$<%= (item.price * item.quantity).toFixed(2) %></div>
+                    </div>
+                <% }); %>
             </div>
 
-            <!-- Right Column: Order Summary -->
-            <div class="col-lg-5">
-              <h5 class="section-title">
-                <i class="bi bi-receipt me-2"></i>Order Summary
-              </h5>
-
-              <div class="order-summary-box">
-                <% cart.forEach((item) => { %>
-                  <div class="item-row">
-                    <img src="/images/<%= item.image %>" alt="<%= item.productName %>" class="item-img me-3">
-                    <div class="flex-grow-1">
-                      <div class="fw-semibold"><%= item.productName %></div>
-                      <small class="text-muted">Qty: <%= item.quantity %> × $<%= item.price.toFixed(2) %></small>
-                    </div>
-                    <div class="fw-bold text-primary">$<%= (item.price * item.quantity).toFixed(2) %></div>
-                  </div>
-                <% }); %>
-              </div>
-
-              <div class="d-flex justify-content-between mb-2 px-2">
+            <div class="d-flex justify-content-between mb-2 px-2">
                 <span class="text-muted">Subtotal:</span>
                 <span class="fw-semibold">$<%= total.toFixed(2) %></span>
-              </div>
+            </div>
 
-              <div class="d-flex justify-content-between mb-3 px-2">
+            <div class="d-flex justify-content-between mb-3 px-2">
                 <span class="text-muted">Delivery Fee:</span>
                 <span class="fw-semibold">$5.00</span>
-              </div>
-
-              <div class="total-box">
-                <div class="d-flex justify-content-between align-items-center">
-                  <div>
-                    <small class="opacity-75">Total Amount</small>
-                    <h3 class="mb-0 fw-bold">$<%= (total + 5).toFixed(2) %></h3>
-                  </div>
-                  <i class="bi bi-check-circle-fill fs-1"></i>
-                </div>
-              </div>
-
-              <button type="submit" class="btn btn-place-order w-100 btn-lg mb-3">
-                <i class="bi bi-check-circle me-2"></i>Place Order
-              </button>
-
-              <a href="/cart" class="btn btn-outline-secondary w-100">
-                <i class="bi bi-arrow-left me-2"></i>Back to Cart
-              </a>
             </div>
-          </div>
-        </form>
+
+            <div class="total-box">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="opacity-75">Total Amount</small>
+                        <h3 class="mb-0 fw-bold">$<%= (total + 5).toFixed(2) %></h3>
+                    </div>
+                    <i class="bi bi-check-circle-fill fs-1"></i>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-place-order w-100 btn-lg mb-3">
+                <i class="bi bi-check-circle me-2"></i>Place Order
+            </button>
+
+            <a href="/cart" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-arrow-left me-2"></i>Back to Cart
+            </a>
+
+            <!-- Hidden fields for order data -->
+            <input type="hidden" name="cartData" value="<%= JSON.stringify(cart) %>">
+            <input type="hidden" name="subtotal" value="<%= total %>">
+            <input type="hidden" name="deliveryFee" value="5.00">
+            <input type="hidden" name="totalAmount" value="<%= (total + 5) %>">
+        </div>
+    </div>
+</form>
       </div>
     <% } %>
   </div>

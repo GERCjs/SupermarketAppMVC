@@ -231,14 +231,14 @@ app.get('/checkout', checkAuthenticated, (req, res) => {
     console.log('Cart items:', cart.length);
     
     if (cart.length === 0) {
-        console.log('❌ Cart is empty - redirecting to /cart');
+        console.log(' Cart is empty - redirecting to /cart');
         req.flash('error', 'Your cart is empty. Please add items before checkout.');
         return res.redirect('/cart');
     }
     
     const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    console.log('✅ Cart total: $' + total.toFixed(2));
-    console.log('✅ Rendering checkout page...');
+    console.log(' Cart total: $' + total.toFixed(2));
+    console.log(' Rendering checkout page...');
     
     res.render('checkout', { 
         cart: cart, 
@@ -254,15 +254,15 @@ app.post('/checkout', checkAuthenticated, (req, res) => {
     const cart = req.session.cart || [];
     
     if (cart.length === 0) {
-        console.log('❌ Cart is empty - cannot process order');
+        console.log(' Cart is empty - cannot process order');
         req.flash('error', 'Your cart is empty.');
         return res.redirect('/cart');
     }
     
     // Get form data from checkout page
     const { fullName, email, contact, address, notes, paymentMethod } = req.body;
-    console.log('📦 Order from:', fullName);
-    console.log('💳 Payment method:', paymentMethod);
+    console.log(' Order from:', fullName);
+    console.log(' Payment method:', paymentMethod);
     
     const userId = req.session.user.id;
     
@@ -275,9 +275,9 @@ app.post('/checkout', checkAuthenticated, (req, res) => {
     const transactionId = 'TXN' + Date.now() + Math.floor(Math.random() * 1000);
     const orderDate = new Date().toISOString().slice(0, 19).replace('T', ' ');
     
-    console.log('🔖 Transaction ID:', transactionId);
-    console.log('💰 Total amount: $' + total.toFixed(2));
-    console.log('📅 Order date:', orderDate);
+    console.log(' Transaction ID:', transactionId);
+    console.log(' Total amount: $' + total.toFixed(2));
+    console.log(' Order date:', orderDate);
     
     // Step 1: Insert order into orders table
     const orderQuery = `
@@ -300,13 +300,13 @@ app.post('/checkout', checkAuthenticated, (req, res) => {
     
     connection.query(orderQuery, orderValues, (err, result) => {
         if (err) {
-            console.error('❌ ERROR creating order:', err);
+            console.error(' ERROR creating order:', err);
             req.flash('error', 'Failed to place order. Please try again.');
             return res.redirect('/checkout');
         }
         
         const orderId = result.insertId;
-        console.log('✅ Order created successfully! Order ID:', orderId);
+        console.log(' Order created successfully! Order ID:', orderId);
         
         // Step 2: Insert order items into order_items table
         const itemQuery = `
@@ -327,21 +327,21 @@ app.post('/checkout', checkAuthenticated, (req, res) => {
         
         connection.query(itemQuery, [itemValues], (err) => {
             if (err) {
-                console.error('❌ ERROR inserting order items:', err);
+                console.error(' ERROR inserting order items:', err);
                 req.flash('error', 'Order created but items failed to save.');
             } else {
-                console.log('✅ Order items saved successfully!');
+                console.log(' Order items saved successfully!');
             }
             
             // Step 3: Clear the cart
             req.session.cart = [];
-            console.log('✅ Cart cleared');
+            console.log(' Cart cleared');
             
             // Step 4: Set success message
             req.flash('success', '🎉 Order placed successfully! Transaction ID: ' + transactionId);
             
             // Step 5: Redirect to order history
-            console.log('✅ Redirecting to /orderHistory\n');
+            console.log(' Redirecting to /orderHistory\n');
             res.redirect('/orderHistory');
         });
     });
@@ -351,7 +351,7 @@ app.post('/checkout', checkAuthenticated, (req, res) => {
 app.get('/orderHistory', checkAuthenticated, (req, res) => {
     console.log('\n=== GET /orderHistory ===');
     const userId = req.session.user.id;
-    console.log('👤 User ID:', userId);
+    console.log(' User ID:', userId);
     
     // Step 1: Get all orders for the user
     const orderQuery = `
@@ -363,15 +363,15 @@ app.get('/orderHistory', checkAuthenticated, (req, res) => {
     
     connection.query(orderQuery, [userId], (err, orders) => {
         if (err) {
-            console.error('❌ ERROR fetching orders:', err);
+            console.error(' ERROR fetching orders:', err);
             return res.render('orderHistory', { orders: [], user: req.session.user });
         }
         
-        console.log('📦 Found', orders.length, 'orders');
+        console.log(' Found', orders.length, 'orders');
         
         // If no orders, render empty page
         if (orders.length === 0) {
-            console.log('ℹ️ User has no orders yet');
+            console.log('ℹ User has no orders yet');
             return res.render('orderHistory', { orders: [], user: req.session.user });
         }
         
@@ -385,11 +385,11 @@ app.get('/orderHistory', checkAuthenticated, (req, res) => {
         
         connection.query(itemQuery, [orderIds], (err, items) => {
             if (err) {
-                console.error('❌ ERROR fetching order items:', err);
+                console.error(' ERROR fetching order items:', err);
                 return res.render('orderHistory', { orders: [], user: req.session.user });
             }
             
-            console.log('📦 Found', items.length, 'order items');
+            console.log(' Found', items.length, 'order items');
             
             // Step 3: Group items by orderId
             const itemsByOrder = {};
@@ -414,10 +414,10 @@ app.get('/orderHistory', checkAuthenticated, (req, res) => {
                     minute: '2-digit'
                 });
                 
-                console.log('📦 Order #' + order.id + ': ' + order.items.length + ' items, Total: $' + order.total.toFixed(2));
+                console.log(' Order #' + order.id + ': ' + order.items.length + ' items, Total: $' + order.total.toFixed(2));
             });
             
-            console.log('✅ Rendering orderHistory page\n');
+            console.log(' Rendering orderHistory page\n');
             
             // Step 5: Render order history page with all data
             res.render('orderHistory', { 
@@ -427,10 +427,6 @@ app.get('/orderHistory', checkAuthenticated, (req, res) => {
         });
     });
 });
-
-
-
-
 
 
 // ==================== SERVER ====================
