@@ -101,6 +101,12 @@
 <body>
   <%- include('partials/navbar', { user: user }) %>
 
+  <% 
+    // Normalize flash arrays whether locals are provided with or without EJS "with" enabled
+    const flashErrors = (typeof errors !== 'undefined' ? errors : (locals && locals.errors)) || [];
+    const flashMessages = (typeof messages !== 'undefined' ? messages : (locals && locals.messages)) || [];
+  %>
+
   <div class="cart-container">
     <div class="container">
       <!-- Cart Header -->
@@ -117,6 +123,28 @@
           </div>
         </div>
       </div>
+
+      <% if (flashErrors && flashErrors.length) { %>
+        <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+          <ul class="mb-0 ps-3">
+            <% flashErrors.forEach(function(msg) { %>
+              <li><%= msg %></li>
+            <% }) %>
+          </ul>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      <% } %>
+
+      <% if (flashMessages && flashMessages.length) { %>
+        <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+          <ul class="mb-0 ps-3">
+            <% flashMessages.forEach(function(msg) { %>
+              <li><%= msg %></li>
+            <% }) %>
+          </ul>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      <% } %>
 
       <% if (!cart || cart.length === 0) { %>
         <!-- Empty Cart -->

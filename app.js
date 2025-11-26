@@ -4,6 +4,7 @@ const flash = require('connect-flash');
 const multer = require('multer');
 const path = require('path');
 const connection = require('./db');
+const Product = require('./models/supermarket');
 
 const app = express();
 
@@ -62,9 +63,55 @@ const validateRegistration = (req, res, next) => {
 const supermarketController = require('./controller/supermarketController');
 const userController = require('./controller/userController');
 
+// Ensure required tables exist (orders and order_items) so checkout/order history work
+const ensureOrderTables = () => {
+    const createOrdersTable = `
+        CREATE TABLE IF NOT EXISTS orders (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            userId INT NOT NULL,
+            total DECIMAL(10,2) NOT NULL,
+            transactionId VARCHAR(50) NOT NULL,
+            date DATETIME NOT NULL,
+            fullName VARCHAR(255) NOT NULL,
+            email VARCHAR(255) NOT NULL,
+            contact VARCHAR(50) NOT NULL,
+            address TEXT NOT NULL,
+            notes TEXT NULL,
+            paymentMethod VARCHAR(50) NOT NULL,
+            status VARCHAR(50) NOT NULL DEFAULT 'Pending'
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `;
+
+    const createOrderItemsTable = `
+        CREATE TABLE IF NOT EXISTS order_items (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            orderId INT NOT NULL,
+            productId INT NOT NULL,
+            productName VARCHAR(200) NOT NULL,
+            image VARCHAR(255) NOT NULL,
+            quantity INT NOT NULL,
+            price DECIMAL(10,2) NOT NULL,
+            FOREIGN KEY (orderId) REFERENCES orders(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `;
+
+    connection.query(createOrdersTable, (err) => {
+        if (err) console.error('Error ensuring orders table:', err);
+    });
+
+    connection.query(createOrderItemsTable, (err) => {
+        if (err) console.error('Error ensuring order_items table:', err);
+    });
+};
+
+ensureOrderTables();
+
 // ==================== HOME ====================
 app.get('/', (req, res) => {
-    res.render('index', { user: req.session.user });
+    const sessionUser = req.session ? req.session.user : null;
+    if (sessionUser && sessionUser.role === 'admin') return res.redirect('/inventory');
+    if (sessionUser && sessionUser.role === 'user') return res.redirect('/shopping');
+    return res.redirect('/login');
 });
 
 // ==================== USER ROUTES ====================
@@ -85,6 +132,76 @@ app.get('/logout', userController.logout);
 // ==================== ADMIN USER MANAGEMENT ====================
 app.get('/adminUsers', checkAuthenticated, checkAdmin, userController.listUsers);
 app.get('/adminUsers/delete/:id', checkAuthenticated, checkAdmin, userController.deleteUser);
+
+// Admin: Orders dashboard
+app.get('/admin/orders', checkAuthenticated, checkAdmin, (req, res) => {
+    const ordersQuery = `
+        SELECT 
+            o.id,
+            o.userId,
+            o.fullName AS orderFullName,
+            o.email AS orderEmail,
+            o.total,
+            o.transactionId,
+            o.date,
+            o.paymentMethod,
+            o.status,
+            u.username AS existingUsername,
+            u.email AS existingUserEmail
+        FROM orders o
+        LEFT JOIN users u ON o.userId = u.id
+        ORDER BY o.date DESC
+    `;
+
+    connection.query(ordersQuery, (err, orders) => {
+        if (err) {
+            console.error('ERROR fetching admin orders:', err);
+            req.flash('error', 'Failed to load orders');
+            return res.redirect('/inventory');
+        }
+
+        if (!orders || orders.length === 0) {
+            return res.render('adminDashboard', { orders: [], itemsByOrder: {}, user: req.session.user });
+        }
+
+        const orderIds = orders.map(o => o.id);
+        const itemsQuery = `
+            SELECT orderId, productName, quantity, price
+            FROM order_items
+            WHERE orderId IN (?)
+        `;
+
+        connection.query(itemsQuery, [orderIds], (itemErr, items) => {
+            if (itemErr) {
+                console.error('ERROR fetching order items for admin:', itemErr);
+                req.flash('error', 'Failed to load order items');
+                return res.render('adminDashboard', { orders: [], itemsByOrder: {}, user: req.session.user });
+            }
+
+            const itemsByOrder = {};
+            items.forEach(it => {
+                if (!itemsByOrder[it.orderId]) itemsByOrder[it.orderId] = [];
+                itemsByOrder[it.orderId].push(it);
+            });
+
+            orders.forEach(order => {
+                const date = new Date(order.date);
+                order.dateFormatted = date.toLocaleString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                order.displayName = order.existingUsername || order.orderFullName || 'Deleted User';
+                order.displayEmail = order.existingUserEmail || order.orderEmail || 'N/A';
+                order.userDeleted = !order.existingUsername;
+            });
+
+            res.render('adminDashboard', { orders, itemsByOrder, user: req.session.user });
+        });
+    });
+});
 
 // Edit user page
 app.get('/editUsers/:id', checkAuthenticated, checkAdmin, (req, res) => {
@@ -167,22 +284,37 @@ app.post('/add-to-cart/:id', checkAuthenticated, (req, res) => {
     const productId = parseInt(req.params.id, 10);
     const quantity = parseInt(req.body.quantity, 10) || 1;
 
-    const Product = require('./models/supermarket');
     Product.getProductById(productId, (err, product) => {
         if (err || !product) return res.status(404).send('Product not found');
+
+        // Block adding items that are out of stock
+        if (product.quantity <= 0) {
+            req.flash('error', `${product.productName} is out of stock`);
+            return res.redirect('/shopping');
+        }
 
         if (!req.session.cart) req.session.cart = [];
 
         const item = req.session.cart.find(i => i.id === productId);
+        const existingQty = item ? item.quantity : 0;
+        const desiredQty = existingQty + quantity;
+        const finalQty = Math.min(desiredQty, product.quantity);
 
-        if (item) item.quantity += quantity;
-        else req.session.cart.push({
-            id: product.id,
-            productName: product.productName,
-            image: product.image,
-            price: product.price,
-            quantity
-        });
+        if (finalQty < desiredQty) {
+            req.flash('error', `Only ${product.quantity} of ${product.productName} available`);
+        }
+
+        if (item) {
+            item.quantity = finalQty;
+        } else {
+            req.session.cart.push({
+                id: product.id,
+                productName: product.productName,
+                image: product.image,
+                price: product.price,
+                quantity: finalQty
+            });
+        }
 
         res.redirect('/cart');
     });
@@ -192,7 +324,13 @@ app.post('/add-to-cart/:id', checkAuthenticated, (req, res) => {
 app.get('/cart', checkAuthenticated, (req, res) => {
     const cart = req.session.cart || [];
     const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    res.render('cart', { cart, total, user: req.session.user });
+    res.render('cart', { 
+        cart, 
+        total, 
+        user: req.session.user,
+        errors: req.flash('error'),
+        messages: req.flash('success')
+    });
 });
 
 // Update cart quantity - FIXED ROUTE
@@ -200,11 +338,32 @@ app.post('/cart/update/:id', checkAuthenticated, (req, res) => {
     const productId = parseInt(req.params.id, 10);
     const quantity = parseInt(req.body.quantity, 10);
 
-    if (req.session.cart) {
+    if (!req.session.cart) return res.redirect('/cart');
+
+    Product.getProductById(productId, (err, product) => {
+        if (err || !product) {
+            req.flash('error', 'Product not found');
+            return res.redirect('/cart');
+        }
+
         const item = req.session.cart.find(i => i.id === productId);
-        if (item && quantity > 0) item.quantity = quantity;
-    }
-    res.redirect('/cart');
+
+        if (!item) return res.redirect('/cart');
+
+        if (product.quantity <= 0) {
+            // Remove item if now out of stock
+            req.session.cart = req.session.cart.filter(i => i.id !== productId);
+            req.flash('error', `${product.productName} is no longer in stock and was removed from your cart`);
+            return res.redirect('/cart');
+        }
+
+        const newQty = Math.min(Math.max(quantity, 1), product.quantity);
+        if (quantity > product.quantity) {
+            req.flash('error', `Only ${product.quantity} of ${product.productName} available`);
+        }
+        item.quantity = newQty;
+        return res.redirect('/cart');
+    });
 });
 
 // Remove item from cart
@@ -224,21 +383,14 @@ app.post('/cart/clear', checkAuthenticated, (req, res) => {
 
 // ========== VIEW CHECKOUT PAGE ==========
 app.get('/checkout', checkAuthenticated, (req, res) => {
-    console.log('=== GET /checkout ===');
-    console.log('User:', req.session.user ? req.session.user.username : 'Not logged in');
-    
     const cart = req.session.cart || [];
-    console.log('Cart items:', cart.length);
     
     if (cart.length === 0) {
-        console.log(' Cart is empty - redirecting to /cart');
         req.flash('error', 'Your cart is empty. Please add items before checkout.');
         return res.redirect('/cart');
     }
     
     const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    console.log(' Cart total: $' + total.toFixed(2));
-    console.log(' Rendering checkout page...');
     
     res.render('checkout', { 
         cart: cart, 
@@ -249,20 +401,15 @@ app.get('/checkout', checkAuthenticated, (req, res) => {
 
 // ========== PROCESS CHECKOUT (PLACE ORDER) ==========
 app.post('/checkout', checkAuthenticated, (req, res) => {
-    console.log('\n=== POST /checkout - Processing Order ===');
-    
     const cart = req.session.cart || [];
     
     if (cart.length === 0) {
-        console.log(' Cart is empty - cannot process order');
         req.flash('error', 'Your cart is empty.');
         return res.redirect('/cart');
     }
     
     // Get form data from checkout page
     const { fullName, email, contact, address, notes, paymentMethod } = req.body;
-    console.log(' Order from:', fullName);
-    console.log(' Payment method:', paymentMethod);
     
     const userId = req.session.user.id;
     
@@ -275,83 +422,118 @@ app.post('/checkout', checkAuthenticated, (req, res) => {
     const transactionId = 'TXN' + Date.now() + Math.floor(Math.random() * 1000);
     const orderDate = new Date().toISOString().slice(0, 19).replace('T', ' ');
     
-    console.log(' Transaction ID:', transactionId);
-    console.log(' Total amount: $' + total.toFixed(2));
-    console.log(' Order date:', orderDate);
-    
-    // Step 1: Insert order into orders table
-    const orderQuery = `
-        INSERT INTO orders (userId, total, transactionId, date, fullName, email, contact, address, notes, paymentMethod, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
-    `;
-    
-    const orderValues = [
-        userId, 
-        total, 
-        transactionId, 
-        orderDate, 
-        fullName, 
-        email, 
-        contact, 
-        address, 
-        notes || null, 
-        paymentMethod
-    ];
-    
-    connection.query(orderQuery, orderValues, (err, result) => {
-        if (err) {
-            console.error(' ERROR creating order:', err);
-            req.flash('error', 'Failed to place order. Please try again.');
-            return res.redirect('/checkout');
+    // Step 0: Verify stock for all items before placing order
+    const productIds = cart.map(item => item.id);
+    const stockQuery = 'SELECT id, quantity FROM products WHERE id IN (?)';
+
+    connection.query(stockQuery, [productIds], (stockErr, stockRows) => {
+        if (stockErr) {
+            console.error(' ERROR checking stock before checkout:', stockErr);
+            req.flash('error', 'Could not verify inventory. Please try again.');
+            return res.redirect('/cart');
         }
-        
-        const orderId = result.insertId;
-        console.log(' Order created successfully! Order ID:', orderId);
-        
-        // Step 2: Insert order items into order_items table
-        const itemQuery = `
-            INSERT INTO order_items (orderId, productId, productName, image, quantity, price) 
-            VALUES ?
+
+        const stockById = {};
+        stockRows.forEach(row => { stockById[row.id] = row.quantity; });
+
+        const insufficient = [];
+        cart.forEach(item => {
+            const available = stockById[item.id] != null ? stockById[item.id] : 0;
+            if (item.quantity > available) {
+                insufficient.push(`${item.productName} (available: ${available})`);
+                item.quantity = available;
+            }
+        });
+
+        if (insufficient.length > 0) {
+            // Adjust cart to available quantities (or remove if zero) and redirect
+            req.session.cart = cart.filter(item => item.quantity > 0);
+            req.flash('error', `Insufficient stock for: ${insufficient.join(', ')}. Quantities adjusted to available stock.`);
+            return res.redirect('/cart');
+        }
+
+        // Step 1: Insert order into orders table
+        const orderQuery = `
+            INSERT INTO orders (userId, total, transactionId, date, fullName, email, contact, address, notes, paymentMethod, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
         `;
         
-        const itemValues = cart.map(item => [
-            orderId,
-            item.id,
-            item.productName,
-            item.image,
-            item.quantity,
-            item.price
-        ]);
+        const orderValues = [
+            userId, 
+            total, 
+            transactionId, 
+            orderDate, 
+            fullName, 
+            email, 
+            contact, 
+            address, 
+            notes || null, 
+            paymentMethod
+        ];
         
-        console.log('📦 Inserting', itemValues.length, 'order items...');
-        
-        connection.query(itemQuery, [itemValues], (err) => {
+        connection.query(orderQuery, orderValues, (err, result) => {
             if (err) {
-                console.error(' ERROR inserting order items:', err);
-                req.flash('error', 'Order created but items failed to save.');
-            } else {
-                console.log(' Order items saved successfully!');
+                console.error(' ERROR creating order:', err);
+                req.flash('error', 'Failed to place order. Please try again.');
+                return res.redirect('/checkout');
             }
             
-            // Step 3: Clear the cart
-            req.session.cart = [];
-            console.log(' Cart cleared');
+            const orderId = result.insertId;
             
-            // Step 4: Set success message
-            req.flash('success', '🎉 Order placed successfully! Transaction ID: ' + transactionId);
+            // Step 2: Insert order items into order_items table
+            const itemQuery = `
+                INSERT INTO order_items (orderId, productId, productName, image, quantity, price) 
+                VALUES ?
+            `;
             
-            // Step 5: Redirect to order history
-            console.log(' Redirecting to /orderHistory\n');
-            res.redirect('/orderHistory');
+            const itemValues = cart.map(item => [
+                orderId,
+                item.id,
+                item.productName,
+                item.image,
+                item.quantity,
+                item.price
+            ]);
+            
+            connection.query(itemQuery, [itemValues], (err) => {
+                if (err) {
+                    console.error(' ERROR inserting order items:', err);
+                    req.flash('error', 'Order created but items failed to save.');
+                }
+
+                // Step 3: Decrease inventory quantities for purchased items
+                let pendingUpdates = cart.length;
+                let updateError = null;
+
+                cart.forEach(item => {
+                    connection.query(
+                        'UPDATE products SET quantity = quantity - ? WHERE id = ?',
+                        [item.quantity, item.id],
+                        (updateErr) => {
+                            if (updateErr && !updateError) {
+                                updateError = updateErr;
+                            }
+                            pendingUpdates -= 1;
+                            if (pendingUpdates === 0) {
+                                if (updateError) {
+                                    console.error(' ERROR updating product quantities:', updateError);
+                                    req.flash('error', 'Order placed, but inventory update partially failed.');
+                                }
+                                // Step 4: Clear the cart
+                                req.session.cart = [];
+                                return res.redirect('/orderHistory');
+                            }
+                        }
+                    );
+                });
+            });
         });
     });
 });
 
 // ========== VIEW ORDER HISTORY ==========
 app.get('/orderHistory', checkAuthenticated, (req, res) => {
-    console.log('\n=== GET /orderHistory ===');
     const userId = req.session.user.id;
-    console.log(' User ID:', userId);
     
     // Step 1: Get all orders for the user
     const orderQuery = `
@@ -367,11 +549,8 @@ app.get('/orderHistory', checkAuthenticated, (req, res) => {
             return res.render('orderHistory', { orders: [], user: req.session.user });
         }
         
-        console.log(' Found', orders.length, 'orders');
-        
         // If no orders, render empty page
         if (orders.length === 0) {
-            console.log('ℹ User has no orders yet');
             return res.render('orderHistory', { orders: [], user: req.session.user });
         }
         
@@ -389,7 +568,6 @@ app.get('/orderHistory', checkAuthenticated, (req, res) => {
                 return res.render('orderHistory', { orders: [], user: req.session.user });
             }
             
-            console.log(' Found', items.length, 'order items');
             
             // Step 3: Group items by orderId
             const itemsByOrder = {};
@@ -414,10 +592,8 @@ app.get('/orderHistory', checkAuthenticated, (req, res) => {
                     minute: '2-digit'
                 });
                 
-                console.log(' Order #' + order.id + ': ' + order.items.length + ' items, Total: $' + order.total.toFixed(2));
             });
             
-            console.log(' Rendering orderHistory page\n');
             
             // Step 5: Render order history page with all data
             res.render('orderHistory', { 
@@ -431,4 +607,4 @@ app.get('/orderHistory', checkAuthenticated, (req, res) => {
 
 // ==================== SERVER ====================
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT);

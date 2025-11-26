@@ -1,0 +1,84 @@
+:root {
+  --primary: #2b8a3e;
+  --primary-dark: #207233;
+  --accent: #f4b400;
+  --surface: #ffffff;
+  --bg: #f6f8fb;
+  --border: #e5e8ef;
+  --text: #1f2a34;
+  --muted: #6c757d;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+.page-header {
+  background: linear-gradient(135deg, rgba(43,138,62,0.95), rgba(76,175,80,0.9));
+  color: #fff;
+  border-radius: 16px;
+  padding: 1.6rem;
+  box-shadow: 0 12px 32px rgba(43, 138, 62, 0.25);
+}
+
+.page-header h2 {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.card-light {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+
+.table-modern thead {
+  background: #f2f5f9;
+  border-bottom: 1px solid var(--border);
+}
+
+.table-modern th {
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 0.85rem;
+}
+
+.table-modern td,
+.table-modern th {
+  vertical-align: middle;
+}
+
+.badge-pill {
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-weight: 700;
+}
+
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.btn-primary:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+
+.btn-outline-primary {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.btn-outline-primary:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+.form-label {
+  font-weight: 700;
+  color: var(--muted);
+}

@@ -3,107 +3,142 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Supermarket App</title>
+  <title>Shop | Supermarket</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <style>
-    .product-grid {
-      display: grid;
-      gap: 1.5rem 1rem;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      padding: 1rem 0;
-    }
-
-    .product-item {
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      padding: 12px;
-      text-align: center;
-      transition: box-shadow 0.3s ease;
-      background: #fff;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .product-item:hover {
-      box-shadow: 0 0 10px rgba(13, 110, 253, 0.6);
-    }
-
-    .product-image {
-      max-width: 100%;
-      height: 140px;
-      object-fit: contain;
-      margin-bottom: 0.8rem;
-    }
-
-    .product-name {
-      font-weight: 600;
-      color: #0d6efd;
-      margin-bottom: 0.6rem;
-      font-size: 1.1rem;
-      text-decoration: none;
-    }
-
-    .product-name:hover {
-      text-decoration: underline;
-    }
-
-    .price {
-      font-weight: bold;
-      margin-bottom: 0.7rem;
-      color: #198754;
-      font-size: 1rem;
-    }
-
-    .quantity-form {
-      display: flex;
-      justify-content: center;
-      gap: 0.5rem;
-    }
-
-    .quantity-select {
-      width: 70px;
-    }
-  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+  <link rel="stylesheet" href="/css/shopping.css" />
 </head>
 <body>
   <%- include('partials/navbar', { user: user }) %>
 
-  <div class="container">
-    <h2 class="text-center text-primary my-4">Products from Supermarket</h2>
+  <div class="container py-5">
+    <section class="hero mb-5">
+      <div class="tag mb-3"><i class="bi bi-leaf"></i> Green Harvest</div>
+      <h1>Fresh picks, crafted for better everyday living.</h1>
+      <p>Explore seasonal produce, pantry staples, and wellness essentials curated with a nature-first mindset. Fast delivery, clean ingredients, and joyful cooking await.</p>
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <a href="/cart" class="cta-btn">View Cart</a>
+        <span class="d-flex align-items-center gap-2 fw-semibold">
+          <i class="bi bi-truck"></i> Next-day delivery on local orders
+        </span>
+      </div>
+    </section>
 
-    <div class="product-grid">
-      <% products.forEach(product => { %>
-        <div class="product-item">
-          <a href="/product/<%= product.id %>" class="product-name"><%= product.productName %></a>
-          <img src="images/<%= product.image %>" alt="<%= product.productName %>" class="product-image" />
-          <div>Available: <strong><%= product.quantity %></strong></div>
-          <div class="price">$<%= product.price.toFixed(2) %></div>
-
-          <form action="/add-to-cart/<%= product.id %>" method="POST" class="d-flex align-items-center gap-2">
-            <div class="input-group" style="width: 120px;">
-              <button type="button" class="btn btn-outline-secondary" onclick="changeQuantity(this, -1)">−</button>
-              <input type="number" name="quantity" value="1" min="1" max="<%= product.quantity %>" class="form-control text-center" />
-              <button type="button" class="btn btn-outline-secondary" onclick="changeQuantity(this, 1)">+</button>
-            </div>
-            <button type="submit" class="btn btn-primary">Add to Cart</button>
-          </form>
-          <script>
-            function changeQuantity(button, delta) {
-              const input = button.parentElement.querySelector('input[type=number]');
-              let currentValue = parseInt(input.value);
-              const min = parseInt(input.min) || 1;
-              const max = parseInt(input.max) || 100;
-              let newValue = currentValue + delta;
-              if (newValue < min) newValue = min;
-              if (newValue > max) newValue = max;
-              input.value = newValue;
-            }
-          </script>
+    <section class="carousel-card mb-5">
+      <div id="featureCarousel" class="carousel slide" data-bs-ride="carousel">
+        <div class="carousel-indicators">
+          <button type="button" data-bs-target="#featureCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+          <button type="button" data-bs-target="#featureCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+          <button type="button" data-bs-target="#featureCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
         </div>
-      <% }); %>
-    </div>
+        <div class="carousel-inner">
+          <div class="carousel-item active">
+            <div class="row g-4 align-items-center">
+              <div class="col-lg-6">
+                <div class="slide-visual" style="background-image: linear-gradient(145deg, rgba(76,140,108,0.45), rgba(47,93,80,0.6)), url('https://unsplash.com/photos/carrots-and-brussel-sprouts-are-on-display-XS7kf7ayq9g');"></div>
+              </div>
+              <div class="col-lg-6 slide-copy">
+                <h3>Leafy Greens & Herbs</h3>
+                <p>Crisp, field-fresh greens ready for salads, sautés, and smoothies. Picked at peak ripeness for maximum nutrients.</p>
+                <a href="#products" class="btn btn-outline-success">Shop greens</a>
+              </div>
+            </div>
+          </div>
+          <div class="carousel-item">
+            <div class="row g-4 align-items-center">
+              <div class="col-lg-6">
+                <div class="slide-visual" style="background-image: linear-gradient(145deg, rgba(244,201,93,0.5), rgba(247,242,233,0.65)), url('https://unsplash.com/photos/cheese-factory-production-shelves-with-aging-cheese-numbers-on-whit-put-into-the-ripening-chamber-sFD9dUMnqvk');"></div>
+              </div>
+              <div class="col-lg-6 slide-copy">
+                <h3>Pantry Essentials</h3>
+                <p>Thoughtful staples—grains, nuts, teas, and spreads—sourced from trusted partners for clean-label cooking.</p>
+                <a href="#products" class="btn btn-outline-success">Stock the pantry</a>
+              </div>
+            </div>
+          </div>
+          <div class="carousel-item">
+            <div class="row g-4 align-items-center">
+              <div class="col-lg-6">
+                <div class="slide-visual" style="background-image: linear-gradient(145deg, rgba(47,93,80,0.5), rgba(31,42,39,0.6)), url('https://images.unsplash.com/photo-1504274066651-8d31a536b11a?auto=format&fit=crop&w=1400&q=80');"></div>
+              </div>
+              <div class="col-lg-6 slide-copy">
+                <h3>Hydration & Wellness</h3>
+                <p>Botanical infusions, citrus coolers, and mineral-rich sips to keep you balanced—without excess sugar.</p>
+                <a href="#products" class="btn btn-outline-success">Sip & refresh</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#featureCarousel" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Previous</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#featureCarousel" data-bs-slide="next">
+          <span class="carousel-control-next-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Next</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="products" class="mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <p class="text-uppercase text-secondary mb-1" style="letter-spacing: 2px;">Shop</p>
+          <h4 class="fw-bold">Today’s Featured Products</h4>
+        </div>
+        <a href="/cart" class="btn btn-outline-dark d-flex align-items-center gap-2">
+          <i class="bi bi-cart"></i> Cart
+        </a>
+      </div>
+
+      <div class="product-grid">
+        <% products.forEach(product => { 
+          const outOfStock = product.quantity <= 0;
+        %>
+          <div class="product-card">
+            <% const productImage = product.image ? `/images/${product.image}` : 'https://via.placeholder.com/400x300?text=No+Image'; %>
+            <a href="/product/<%= product.id %>">
+              <img src="<%= productImage %>" alt="<%= product.productName %>" class="product-img">
+            </a>
+            <div class="d-flex justify-content-between align-items-start">
+              <a href="/product/<%= product.id %>" class="product-title"><%= product.productName %></a>
+              <div class="price">$<%= Number(product.price || 0).toFixed(2) %></div>
+            </div>
+            <div class="product-meta">
+              <span class="stock-pill <%= outOfStock ? 'out-of-stock' : '' %>">
+                <i class="bi <%= outOfStock ? 'bi-slash-circle' : 'bi-check-circle' %>"></i>
+                <%= outOfStock ? 'Out of stock' : product.quantity + ' available' %>
+              </span>
+              <small class="text-secondary">ID: <%= product.id %></small>
+            </div>
+            <form action="/add-to-cart/<%= product.id %>" method="POST" class="d-flex align-items-center gap-2 mt-auto">
+              <div class="input-group qty-group" style="width: 140px;">
+                <button type="button" class="btn btn-outline-secondary" onclick="changeQuantity(this, -1)" aria-label="decrease quantity">-</button>
+                <input type="number" name="quantity" value="1" min="1" max="<%= Math.max(product.quantity, 1) %>" class="form-control" <%= outOfStock ? 'disabled' : '' %> />
+                <button type="button" class="btn btn-outline-secondary" onclick="changeQuantity(this, 1)" aria-label="increase quantity">+</button>
+              </div>
+              <button type="submit" class="btn btn-success flex-grow-1" <%= outOfStock ? 'disabled' : '' %>>
+                <i class="bi bi-bag-plus"></i> Add
+              </button>
+            </form>
+          </div>
+        <% }); %>
+      </div>
+    </section>
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Shared quantity controls
+    function changeQuantity(button, delta) {
+      var input = button.parentElement.querySelector('input[type=number]');
+      if (!input) return;
+      var min = parseInt(input.min, 10) || 1;
+      var max = parseInt(input.max, 10) || 99;
+      var current = parseInt(input.value, 10) || min;
+      var next = Math.min(Math.max(current + delta, min), max);
+      input.value = next;
+    }
+  </script>
 </body>
 </html>

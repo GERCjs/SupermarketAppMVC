@@ -71,6 +71,15 @@ const User = {
     deleteUser: (id, callback) => {
         const sql = 'DELETE FROM users WHERE id = ?';
         connection.query(sql, [id], callback);
+    },
+
+    // Get total number of users
+    getUserCount: (callback) => {
+        const sql = 'SELECT COUNT(*) AS count FROM users';
+        connection.query(sql, (err, results) => {
+            if (err) return callback(err);
+            callback(null, results[0].count);
+        });
     }
 };
 

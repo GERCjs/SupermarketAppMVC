@@ -5,7 +5,8 @@ const userController = {
   showRegister: (req, res) => {
     res.render('register', { 
       messages: req.flash('error'), 
-      formData: req.flash('formData')[0] 
+      formData: req.flash('formData')[0],
+      user: req.session ? req.session.user : null
     });
   },
 
@@ -33,6 +34,12 @@ const userController = {
           console.error('Error creating user:', err);
           req.flash('error', 'Error creating user account');
           return res.redirect('/register');
+        }
+
+        // If an admin is creating the user, send them back to the admin panel
+        if (req.session.user && req.session.user.role === 'admin') {
+          req.flash('success', 'User created successfully.');
+          return res.redirect('/adminUsers');
         }
 
         req.flash('success', 'Registration successful! Please log in.');

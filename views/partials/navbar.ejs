@@ -1,6 +1,7 @@
 <nav class="navbar navbar-expand-sm navbar-dark bg-dark shadow-sm">
   <div class="container-fluid">
-    <a class="navbar-brand fw-bold text-warning" href="/">Supermarket App</a>
+    <% const brandHref = (user && user.role === 'admin') ? '/inventory' : (user ? '/shopping' : '/login'); %>
+    <a class="navbar-brand fw-bold text-warning" href="<%= brandHref %>">Supermarket App</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
       aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -13,6 +14,11 @@
           <li class="nav-item">
             <a class="nav-link" href="/addProduct">
               <i class="bi bi-plus-circle me-2"></i>Add Product
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/admin/orders">
+              <i class="bi bi-receipt me-2"></i>Orders Dashboard
             </a>
           </li>
           <li class="nav-item">
