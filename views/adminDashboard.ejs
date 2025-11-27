@@ -60,9 +60,25 @@
                   <td class="fw-bold">$<%= Number(order.total || 0).toFixed(2) %></td>
                   <td><%= order.paymentMethod %></td>
                   <td>
-                    <span class="badge badge-pill <%= order.status === 'Pending' ? 'bg-warning text-dark' : 'bg-success' %>">
-                      <%= order.status %>
-                    </span>
+                    <% 
+                      const statusClass =
+                        order.status === 'Delivered'
+                          ? 'bg-success text-white'
+                          : (order.status === 'Shipping'
+                              ? 'bg-light text-dark border'
+                              : 'bg-warning text-dark');
+                    %>
+                    <form action="/admin/orders/<%= order.id %>/status" method="POST" class="d-flex align-items-center gap-2">
+                      <input type="hidden" name="orderId" value="<%= order.id %>">
+                      <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="" selected>--</option>
+                        <option value="Delivered">Delivered</option>
+                        <option value="Shipping">Shipping</option>
+                      </select>
+                      <span class="badge badge-pill <%= statusClass %>">
+                        <%= order.status %>
+                      </span>
+                    </form>
                   </td>
                   <td><small><%= order.dateFormatted %></small></td>
                   <td class="text-start">

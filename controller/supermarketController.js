@@ -18,13 +18,18 @@ const supermarketController = {
 
 	// Render shopping view (user)
 	listShopping(req, res) {
-		Product.getAllProducts((err, products) => {
+		const searchTerm = (req.query.search || '').trim();
+		const fetchProducts = searchTerm
+			? (cb) => Product.searchProducts(searchTerm, cb)
+			: (cb) => Product.getAllProducts(cb);
+
+		fetchProducts((err, products) => {
 			if (err) {
 				console.error('Error fetching products for shopping:', err);
 				req.flash('error', 'Failed to load products');
 				return res.redirect('/');
 			}
-			return res.render('shopping', { products, user: req.session.user });
+			return res.render('shopping', { products, user: req.session.user, searchTerm });
 		});
 	},
 

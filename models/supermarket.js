@@ -41,6 +41,20 @@ const ProductModel = {
 	},
 
 	/**
+	 * Search products by name (case-insensitive)
+	 * callback(err, results)
+	 */
+	searchProducts(term, callback) {
+		const normalized = (term || '').toLowerCase();
+		const sql = `
+			SELECT id, productName, quantity, price, image
+			FROM products
+			WHERE LOWER(productName) LIKE ?
+		`;
+		db.query(sql, [`%${normalized}%`], (err, results) => callback(err, results));
+	},
+
+	/**
 	 * Add a new product
 	 * product: { productName, quantity, price, image }
 	 * callback(err, insertInfo)

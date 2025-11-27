@@ -203,6 +203,39 @@ app.get('/admin/orders', checkAuthenticated, checkAdmin, (req, res) => {
     });
 });
 
+// Admin: Update order status
+app.post(['/admin/orders/:id/status', '/admin/orders/status', '/admin/orders/status/'], checkAuthenticated, checkAdmin, (req, res) => {
+    // Support param or body orderId
+    req.body.orderId = req.body.orderId || req.params.id;
+    return updateOrderStatus(req, res);
+});
+
+function updateOrderStatus(req, res) {
+    const orderId = parseInt(req.body.orderId, 10);
+    const { status } = req.body || {};
+    const allowedStatuses = ['Delivered', 'Shipping', 'Pending Shipping'];
+
+    if (Number.isNaN(orderId) || !allowedStatuses.includes(status)) {
+        req.flash('error', 'Invalid status update');
+        return res.redirect('/admin/orders');
+    }
+
+    connection.query('UPDATE orders SET status = ? WHERE id = ?', [status, orderId], (err, result) => {
+        if (err) {
+            console.error('ERROR updating order status:', err);
+            req.flash('error', 'Failed to update order status');
+            return res.redirect('/admin/orders');
+        }
+
+        if (result.affectedRows === 0) {
+            req.flash('error', 'Order not found');
+        } else {
+            req.flash('success', 'Order status updated');
+        }
+        return res.redirect('/admin/orders');
+    });
+}
+
 // Edit user page
 app.get('/editUsers/:id', checkAuthenticated, checkAdmin, (req, res) => {
     const User = require('./models/user');
