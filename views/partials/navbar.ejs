@@ -1,6 +1,7 @@
 <nav class="navbar navbar-expand-sm navbar-dark bg-dark shadow-sm">
   <div class="container-fluid">
-    <% const brandHref = (user && user.role === 'admin') ? '/inventory' : (user ? '/shopping' : '/login'); %>
+    <% const isAdminLike = user && (user.role === 'admin' || user.role === 'superAdmin'); %>
+    <% const brandHref = isAdminLike ? '/inventory' : (user ? '/shopping' : '/login'); %>
     <a class="navbar-brand fw-bold text-warning" href="<%= brandHref %>">Supermarket App</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
       aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
@@ -10,7 +11,7 @@
     <div class="collapse navbar-collapse" id="navbarSupportedContent">
       <ul class="navbar-nav ms-auto mb-2 mb-sm-0">
 
-        <% if (user && user.role === 'admin') { %>
+        <% if (isAdminLike) { %>
           <li class="nav-item">
             <a class="nav-link" href="/addProduct">
               <i class="bi bi-plus-circle me-2"></i>Add Product

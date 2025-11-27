@@ -41,7 +41,7 @@ const checkAuthenticated = (req, res, next) => {
 };
 
 const checkAdmin = (req, res, next) => {
-    if (req.session.user && req.session.user.role === 'admin') return next();
+    if (req.session.user && (req.session.user.role === 'admin' || req.session.user.role === 'superAdmin')) return next();
     req.flash('error', 'Access denied');
     res.redirect('/shopping');
 };
@@ -106,10 +106,37 @@ const ensureOrderTables = () => {
 
 ensureOrderTables();
 
+// Ensure super admin exists
+const ensureSuperAdmin = () => {
+    const username = 'superAdmin';
+    const email = 'superadmin@admin.com';
+    const password = 'superadmin@admin.com';
+    const role = 'superAdmin';
+
+    connection.query('SELECT id FROM users WHERE username = ? OR email = ? LIMIT 1', [username, email], (err, rows) => {
+        if (err) {
+            console.error('Error checking super admin:', err);
+            return;
+        }
+        if (rows && rows.length) return; // already exists
+
+        const insertSql = 'INSERT INTO users (username, email, password, address, contact, role) VALUES (?, ?, SHA1(?), ?, ?, ?)';
+        connection.query(insertSql, [username, email, password, 'N/A', '00000000', role], (insertErr) => {
+            if (insertErr) {
+                console.error('Error creating super admin:', insertErr);
+            } else {
+                console.log('Super admin created');
+            }
+        });
+    });
+};
+
+ensureSuperAdmin();
+
 // ==================== HOME ====================
 app.get('/', (req, res) => {
     const sessionUser = req.session ? req.session.user : null;
-    if (sessionUser && sessionUser.role === 'admin') return res.redirect('/inventory');
+    if (sessionUser && (sessionUser.role === 'admin' || sessionUser.role === 'superAdmin')) return res.redirect('/inventory');
     if (sessionUser && sessionUser.role === 'user') return res.redirect('/shopping');
     return res.redirect('/login');
 });

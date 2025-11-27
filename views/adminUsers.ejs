@@ -37,20 +37,26 @@
               <td class="fw-semibold"><%= u.username %></td>
               <td><%= u.email %></td>
               <td>
-                <span class="badge badge-pill <%= u.role === 'admin' ? 'bg-success' : 'bg-secondary' %>">
+                <% const roleClass = (u.role === 'admin' || u.role === 'superAdmin') ? 'bg-success' : 'bg-secondary'; %>
+                <span class="badge badge-pill <%= roleClass %>">
                   <%= u.role %>
                 </span>
               </td>
 
               <td class="d-flex justify-content-center gap-2">
                 <a href="/editUsers/<%= u.id %>" class="btn btn-sm btn-outline-primary">Edit</a>
-                <a 
-                  href="/deleteUser/<%= u.id %>" 
-                  class="btn btn-sm btn-outline-danger"
-                  onclick="return confirm('Are you sure you want to delete this user?');"
-                >
-                  Delete
-                </a>
+                <% const isProtectedUser = ['peter','superadmin'].includes((u.username || '').toLowerCase()); %>
+                <% if (isProtectedUser) { %>
+                  <button class="btn btn-sm btn-outline-secondary" disabled>Protected</button>
+                <% } else { %>
+                  <a 
+                    href="/deleteUser/<%= u.id %>" 
+                    class="btn btn-sm btn-outline-danger"
+                    onclick="return confirm('Are you sure you want to delete this user?');"
+                  >
+                    Delete
+                  </a>
+                <% } %>
               </td>
 
             </tr>

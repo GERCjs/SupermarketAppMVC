@@ -1,4 +1,5 @@
 const User = require('../models/user');
+const PROTECTED_USERNAMES = ['peter', 'superAdmin'];
 
 const userController = {
   // Show registration form
@@ -237,18 +238,32 @@ const userController = {
     // Prevent admin from deleting themselves
     if (parseInt(userId) === req.session.user.id) {
       req.flash('error', 'Cannot delete your own account');
-      return res.redirect('/admin/users');
+      return res.redirect('/adminUsers');
     }
 
-    User.deleteUser(userId, (err, result) => {
-      if (err) {
-        console.error('Error deleting user:', err);
-        req.flash('error', 'Error deleting user');
-        return res.redirect('/admin/users');
+    // Load user to enforce protection
+    User.getUserById(userId, (fetchErr, targetUser) => {
+      if (fetchErr || !targetUser) {
+        req.flash('error', 'User not found');
+        return res.redirect('/adminUsers');
       }
 
-      req.flash('success', 'User deleted successfully');
-      res.redirect('/admin/users');
+      const targetUsername = (targetUser.username || '').toLowerCase();
+      if (PROTECTED_USERNAMES.includes(targetUsername)) {
+        req.flash('error', 'Protected account cannot be deleted');
+        return res.redirect('/adminUsers');
+      }
+
+      User.deleteUser(userId, (err) => {
+        if (err) {
+          console.error('Error deleting user:', err);
+          req.flash('error', 'Error deleting user');
+          return res.redirect('/adminUsers');
+        }
+
+        req.flash('success', 'User deleted successfully');
+        res.redirect('/adminUsers');
+      });
     });
   }
 };
