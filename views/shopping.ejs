@@ -11,6 +11,7 @@
 <body>
   <%- include('partials/navbar', { user: user }) %>
   <% const activeSearch = typeof searchTerm !== 'undefined' ? searchTerm : ''; %>
+  <% const hasProducts = products && products.length; %>
 
   <div class="container py-5">
     <section class="hero mb-5">
@@ -98,12 +99,12 @@
       </div>
 
       <div id="productsContainer">
-        <div id="emptyState" class="alert alert-secondary d-flex align-items-center gap-2" role="alert" style="<%= products && products.length ? 'display:none;' : '' %>">
+        <div id="emptyState" class="alert alert-secondary d-flex align-items-center gap-2 <%= hasProducts ? 'd-none' : '' %>" role="alert">
           <div id="emptyMessage"></div>
         </div>
 
-        <div class="product-grid" id="productGrid" style="<%= !products || !products.length ? 'display:none;' : '' %>">
-          <% if (products && products.length) { %>
+        <div class="product-grid <%= hasProducts ? '' : 'd-none' %>" id="productGrid">
+          <% if (hasProducts) { %>
             <% products.forEach(product => { 
               const outOfStock = product.quantity <= 0;
             %>
