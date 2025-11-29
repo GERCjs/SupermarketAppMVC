@@ -235,7 +235,8 @@
             : 'No products found.';
         }
         searchHint.textContent = term ? `Showing results for "${term}"` : '';
-        clearBtn.style.display = term ? '' : 'none';
+        const hasCategoryFilter = categoryFilter && categoryFilter.value && categoryFilter.value.toLowerCase() !== 'all';
+        clearBtn.style.display = (term || hasCategoryFilter) ? '' : 'none';
       };
 
       const fetchResults = (term) => {
@@ -275,9 +276,16 @@
         handleSearch(searchInput.value);
       });
 
+      if (categoryFilter) {
+        categoryFilter.addEventListener('change', () => {
+          handleSearch(searchInput.value);
+        });
+      }
+
       clearBtn.addEventListener('click', (e) => {
         e.preventDefault();
         searchInput.value = '';
+        if (categoryFilter) categoryFilter.value = 'all';
         handleSearch('');
       });
     })();
