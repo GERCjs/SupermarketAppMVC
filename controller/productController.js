@@ -1,9 +1,9 @@
-const Product = require('../models/supermarket');
+const Product = require('../models/product');
 
 /**
  * Controller for products (renders views / redirects)
  */
-const supermarketController = {
+const productController = {
 	// Render inventory view (admin)
 	listInventory(req, res) {
 		Product.getAllProducts((err, products) => {
@@ -170,4 +170,4 @@ const supermarketController = {
 	}
 };
 
-module.exports = supermarketController;
+module.exports = productController;

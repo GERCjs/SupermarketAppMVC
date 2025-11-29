@@ -1,4 +1,4 @@
-const Product = require('../models/supermarket');
+const Product = require('../models/product');
 const cartModel = require('../models/cartModel');
 
 const cartController = {

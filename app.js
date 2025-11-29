@@ -58,7 +58,7 @@ const validateRegistration = (req, res, next) => {
 };
 
 // Controllers
-const supermarketController = require('./controller/supermarketController');
+const productController = require('./controller/productController');
 const userController = require('./controller/userController');
 const cartController = require('./controller/cartController');
 const ordersController = require('./controller/ordersController');
@@ -116,27 +116,27 @@ app.get('/deleteUser/:id', checkAuthenticated, checkAdmin, adminController.delet
 
 // ==================== SHOPPING & PRODUCTS ====================
 // Shopping page
-app.get('/shopping', checkAuthenticated, supermarketController.listShopping);
+app.get('/shopping', checkAuthenticated, productController.listShopping);
 // Live search API
-app.get('/api/products', checkAuthenticated, supermarketController.searchProductsJson);
+app.get('/api/products', checkAuthenticated, productController.searchProductsJson);
 
 // Product details
-app.get('/product/:id', checkAuthenticated, supermarketController.viewProduct);
+app.get('/product/:id', checkAuthenticated, productController.viewProduct);
 
 // ==================== ADMIN INVENTORY ====================
 // Inventory (admin)
-app.get('/inventory', checkAuthenticated, checkAdmin, supermarketController.listInventory);
+app.get('/inventory', checkAuthenticated, checkAdmin, productController.listInventory);
 
 // Add product (admin)
-app.get('/addProduct', checkAuthenticated, checkAdmin, supermarketController.showAddProduct);
-app.post('/addProduct', checkAuthenticated, checkAdmin, upload.single('image'), supermarketController.addProduct);
+app.get('/addProduct', checkAuthenticated, checkAdmin, productController.showAddProduct);
+app.post('/addProduct', checkAuthenticated, checkAdmin, upload.single('image'), productController.addProduct);
 
 // Update product (admin)
-app.get('/editProduct/:id', checkAuthenticated, checkAdmin, supermarketController.showUpdateProduct);
-app.post('/editProduct/:id', checkAuthenticated, checkAdmin, upload.single('image'), supermarketController.updateProduct);
+app.get('/editProduct/:id', checkAuthenticated, checkAdmin, productController.showUpdateProduct);
+app.post('/editProduct/:id', checkAuthenticated, checkAdmin, upload.single('image'), productController.updateProduct);
 
 // Delete product (admin)
-app.get('/deleteProduct/:id', checkAuthenticated, checkAdmin, supermarketController.deleteProduct);
+app.get('/deleteProduct/:id', checkAuthenticated, checkAdmin, productController.deleteProduct);
 
 // ==================== SHOPPING CART ====================
 // Add to cart
