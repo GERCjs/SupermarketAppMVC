@@ -130,7 +130,8 @@ body {
 
 .product-media {
   width: 100%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 3;
+  height: 220px;
   border-radius: 12px;
   background: #f8fafc;
   border: 1px solid var(--border);

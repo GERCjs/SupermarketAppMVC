@@ -48,6 +48,22 @@ const supermarketController = {
 		});
 	},
 
+	// API: search products (JSON) for live search
+	searchProductsJson(req, res) {
+		const rawTerm = (req.query.search || '').trim();
+		const fetchProducts = rawTerm
+			? (cb) => Product.searchProducts(rawTerm, cb)
+			: (cb) => Product.getAllProducts(cb);
+
+		fetchProducts((err, products = []) => {
+			if (err) {
+				console.error('Error fetching products for search:', err);
+				return res.status(500).json({ error: 'Failed to load products' });
+			}
+			return res.json({ products, term: rawTerm });
+		});
+	},
+
 	// Show add product form
 	showAddProduct(req, res) {
 		return res.render('addProduct', { user: req.session.user });

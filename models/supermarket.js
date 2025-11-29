@@ -45,13 +45,14 @@ const ProductModel = {
 	 * callback(err, results)
 	 */
 	searchProducts(term, callback) {
-		const normalized = (term || '').toLowerCase();
+		const normalized = (term || '').trim().toLowerCase();
 		const sql = `
 			SELECT id, productName, quantity, price, image
 			FROM products
 			WHERE LOWER(productName) LIKE ?
 		`;
-		db.query(sql, [`%${normalized}%`], (err, results) => callback(err, results));
+		// Use prefix match so results refine as user types
+		db.query(sql, [`${normalized}%`], (err, results) => callback(err, results));
 	},
 
 	/**
