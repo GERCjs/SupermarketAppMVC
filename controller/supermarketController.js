@@ -19,9 +19,8 @@ const supermarketController = {
 	// Render shopping view (user)
 	listShopping(req, res) {
 		const searchTerm = (req.query.search || '').trim();
-		const fetchProducts = searchTerm
-			? (cb) => Product.searchProducts(searchTerm, cb)
-			: (cb) => Product.getAllProducts(cb);
+		const category = (req.query.category || 'all').trim();
+		const fetchProducts = (cb) => Product.searchProducts(searchTerm, category, cb);
 
 		fetchProducts((err, products) => {
 			if (err) {
@@ -29,7 +28,13 @@ const supermarketController = {
 				req.flash('error', 'Failed to load products');
 				return res.redirect('/');
 			}
-			return res.render('shopping', { products, user: req.session.user, searchTerm });
+			Product.getDistinctCategories((catErr, categories = []) => {
+				if (catErr) {
+					console.error('Error fetching categories:', catErr);
+					categories = [];
+				}
+				return res.render('shopping', { products, user: req.session.user, searchTerm, categories, activeCategory: category || 'all' });
+			});
 		});
 	},
 
@@ -51,9 +56,8 @@ const supermarketController = {
 	// API: search products (JSON) for live search
 	searchProductsJson(req, res) {
 		const rawTerm = (req.query.search || '').trim();
-		const fetchProducts = rawTerm
-			? (cb) => Product.searchProducts(rawTerm, cb)
-			: (cb) => Product.getAllProducts(cb);
+		const category = (req.query.category || 'all').trim();
+		const fetchProducts = (cb) => Product.searchProducts(rawTerm, category, cb);
 
 		fetchProducts((err, products = []) => {
 			if (err) {
@@ -71,7 +75,7 @@ const supermarketController = {
 
 	// Handle add product (expects multer middleware before this handler)
 	addProduct(req, res) {
-		const { name, quantity, price } = req.body || {};
+		const { name, quantity, price, category } = req.body || {};
 		if (!name) {
 			req.flash('error', 'productName is required');
 			req.flash('formData', req.body);
@@ -82,7 +86,8 @@ const supermarketController = {
 			productName: name,
 			quantity: parseInt(quantity, 10) || 0,
 			price: parseFloat(price) || 0,
-			image: req.file ? req.file.filename : null
+			image: req.file ? req.file.filename : null,
+			category: (category || 'General').trim() || 'General'
 		};
 
 		Product.addProduct(product, (err /*, info */) => {
@@ -116,7 +121,7 @@ const supermarketController = {
 		const id = parseInt(req.params.id, 10);
 		if (Number.isNaN(id)) return res.status(400).send('Invalid product id');
 
-		const { name, quantity, price, currentImage } = req.body || {};
+		const { name, quantity, price, currentImage, category } = req.body || {};
 		if (!name) {
 			req.flash('error', 'productName is required');
 			return res.redirect(`/editProduct/${id}`);
@@ -128,7 +133,8 @@ const supermarketController = {
 			productName: name,
 			quantity: parseInt(quantity, 10) || 0,
 			price: parseFloat(price) || 0,
-			image
+			image,
+			category: (category || 'General').trim() || 'General'
 		};
 
 		Product.updateProduct(id, product, (err, info) => {

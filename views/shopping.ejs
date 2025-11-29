@@ -11,6 +11,7 @@
 <body>
   <%- include('partials/navbar', { user: user }) %>
   <% const activeSearch = typeof searchTerm !== 'undefined' ? searchTerm : ''; %>
+  <% const activeCategory = typeof activeCategory !== 'undefined' ? activeCategory : 'all'; %>
   <% const hasProducts = products && products.length; %>
 
   <div class="container py-5">
@@ -89,7 +90,14 @@
               placeholder="Search products..."
               aria-label="Search products"
             >
-            <a href="/shopping" id="clearSearch" class="btn btn-outline-secondary" <%= activeSearch ? '' : 'style="display:none;"' %>>Clear</a>
+            <select id="categoryFilter" name="category" class="form-select" style="max-width: 180px;">
+              <option value="all" <%= activeCategory === 'all' ? 'selected' : '' %>>All categories</option>
+              <% (categories || []).forEach((c) => { %>
+                <% const catName = c.category || c; %>
+                <option value="<%= catName %>" <%= (activeCategory || '').toLowerCase() === String(catName || '').toLowerCase() ? 'selected' : '' %>><%= catName %></option>
+              <% }) %>
+            </select>
+            <a href="/shopping" id="clearSearch" class="btn btn-outline-secondary" <%= activeSearch || (activeCategory && activeCategory !== 'all') ? '' : 'style="display:none;"' %>>Clear</a>
             <button class="btn btn-dark" type="submit">Search</button>
           </form>
           <a href="/cart" class="btn btn-outline-dark d-flex align-items-center justify-content-center gap-2">
@@ -120,6 +128,7 @@
                   <div class="price">$<%= Number(product.price || 0).toFixed(2) %></div>
                 </div>
                 <div class="product-meta">
+                  <span class="badge bg-light text-dark border"><%= product.category || 'General' %></span>
                   <span class="stock-pill <%= outOfStock ? 'out-of-stock' : '' %>">
                     <i class="bi <%= outOfStock ? 'bi-slash-circle' : 'bi-check-circle' %>"></i>
                     <%= outOfStock ? 'Out of stock' : product.quantity + ' available' %>
@@ -144,7 +153,6 @@
     </section>
   </div>
 
-  <script type="application/json" id="initialProductsData"><%- JSON.stringify(products || []).replace(/</g, '\\u003c') %></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     // Shared quantity controls
@@ -167,17 +175,8 @@
       const emptyState = document.getElementById('emptyState');
       const emptyMessage = document.getElementById('emptyMessage');
       const searchForm = document.getElementById('liveSearchForm');
+      const categoryFilter = document.getElementById('categoryFilter');
       const placeholderImage = 'https://via.placeholder.com/400x300?text=No+Image';
-      const initialProducts = (() => {
-        const el = document.getElementById('initialProductsData');
-        if (!el) return [];
-        try {
-          return JSON.parse(el.textContent || '[]');
-        } catch (e) {
-          console.error('Failed to parse initial products', e);
-          return [];
-        }
-      })();
 
       if (!searchInput || !productGrid || !emptyState || !searchForm) return;
 
@@ -202,6 +201,7 @@
                 <div class="price">$${Number(product.price || 0).toFixed(2)}</div>
               </div>
               <div class="product-meta">
+                <span class="badge bg-light text-dark border">${escapeHtml(product.category || 'General')}</span>
                 <span class="stock-pill ${outOfStock ? 'out-of-stock' : ''}">
                   <i class="bi ${outOfStock ? 'bi-slash-circle' : 'bi-check-circle'}"></i>
                   ${outOfStock ? 'Out of stock' : `${product.quantity} available`}
@@ -229,16 +229,28 @@
         productGrid.innerHTML = hasResults ? renderProducts(products) : '';
         if (emptyState) emptyState.style.display = hasResults ? 'none' : '';
         if (!hasResults && emptyMessage) {
-          emptyMessage.innerHTML = '';
+          const safeTerm = escapeHtml(term || '');
+          emptyMessage.innerHTML = safeTerm
+            ? `No products found for "${safeTerm}".`
+            : 'No products found.';
         }
         searchHint.textContent = term ? `Showing results for "${term}"` : '';
         clearBtn.style.display = term ? '' : 'none';
       };
 
-      const filterLocalProducts = (term) => {
-        const normalized = (term || '').trim().toLowerCase();
-        if (!normalized) return initialProducts;
-        return initialProducts.filter((p) => String(p.productName || '').toLowerCase().startsWith(normalized));
+      const fetchResults = (term) => {
+        const category = categoryFilter ? categoryFilter.value : 'all';
+        const url = '/api/products?search=' + encodeURIComponent(term || '') + '&category=' + encodeURIComponent(category || 'all');
+        return fetch(url, {
+          headers: { 'Accept': 'application/json' },
+          credentials: 'same-origin'
+        })
+          .then((res) => res.ok ? res.json() : Promise.reject())
+          .then((data) => data.products || [])
+          .catch((err) => {
+            console.error('Search fetch failed', err);
+            return [];
+          });
       };
 
       const debounce = (fn, delay) => {
@@ -249,10 +261,10 @@
         };
       };
 
-      const handleSearch = debounce((term) => {
-        const products = filterLocalProducts(term);
+      const handleSearch = debounce(async (term) => {
+        const products = await fetchResults(term);
         updateUI(products, term.trim());
-      }, 150);
+      }, 200);
 
       searchInput.addEventListener('input', (e) => {
         handleSearch(e.target.value);

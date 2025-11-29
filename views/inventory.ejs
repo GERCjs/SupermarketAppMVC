@@ -27,6 +27,7 @@
           <div class="inv-img">
             <img src="/images/<%= p.image %>" alt="<%= p.productName %>">
           </div>
+          <div class="text-muted small"><%= p.category || 'General' %></div>
           <div class="inv-qty">
             <span class="badge badge-pill <%= p.quantity > 0 ? 'bg-success' : 'bg-danger' %>">
               <%= p.quantity %>
