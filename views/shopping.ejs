@@ -133,7 +133,6 @@
                     <i class="bi <%= outOfStock ? 'bi-slash-circle' : 'bi-check-circle' %>"></i>
                     <%= outOfStock ? 'Out of stock' : product.quantity + ' available' %>
                   </span>
-                  <small class="text-secondary">ID: <%= product.id %></small>
                 </div>
                 <form action="/add-to-cart/<%= product.id %>" method="POST" class="d-flex align-items-center gap-2 mt-auto">
                   <div class="input-group qty-group" style="width: 140px;">
