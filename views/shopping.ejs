@@ -11,7 +11,7 @@
 <body>
   <%- include('partials/navbar', { user: user }) %>
   <% const activeSearch = typeof searchTerm !== 'undefined' ? searchTerm : ''; %>
-  <% const activeCategory = typeof activeCategory !== 'undefined' ? activeCategory : 'all'; %>
+  <% const activeCategoryValue = typeof activeCategory !== 'undefined' ? activeCategory : 'all'; %>
   <% const hasProducts = products && products.length; %>
 
   <div class="container py-5">
@@ -91,13 +91,13 @@
               aria-label="Search products"
             >
             <select id="categoryFilter" name="category" class="form-select" style="max-width: 180px;">
-              <option value="all" <%= activeCategory === 'all' ? 'selected' : '' %>>All categories</option>
+              <option value="all" <%= activeCategoryValue === 'all' ? 'selected' : '' %>>All categories</option>
               <% (categories || []).forEach((c) => { %>
                 <% const catName = c.category || c; %>
-                <option value="<%= catName %>" <%= (activeCategory || '').toLowerCase() === String(catName || '').toLowerCase() ? 'selected' : '' %>><%= catName %></option>
+                <option value="<%= catName %>" <%= (activeCategoryValue || '').toLowerCase() === String(catName || '').toLowerCase() ? 'selected' : '' %>><%= catName %></option>
               <% }) %>
             </select>
-            <a href="/shopping" id="clearSearch" class="btn btn-outline-secondary" <%= activeSearch || (activeCategory && activeCategory !== 'all') ? '' : 'style="display:none;"' %>>Clear</a>
+            <a href="/shopping" id="clearSearch" class="btn btn-outline-secondary" <%= activeSearch || (activeCategoryValue && activeCategoryValue !== 'all') ? '' : 'style="display:none;"' %>>Clear</a>
             <button class="btn btn-dark" type="submit">Search</button>
           </form>
           <a href="/cart" class="btn btn-outline-dark d-flex align-items-center justify-content-center gap-2">

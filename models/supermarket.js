@@ -19,9 +19,14 @@ const db = require('../db');
 
 const ProductModel = {
 	ensureCategoryColumn() {
-		const sql = "ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(100) NOT NULL DEFAULT 'General'";
+		const sql = "ALTER TABLE products ADD COLUMN category VARCHAR(100) NOT NULL DEFAULT 'General'";
 		db.query(sql, (err) => {
-			if (err) console.error('Error ensuring category column:', err);
+			if (err) {
+				// Ignore duplicate column error
+				if (err.code !== 'ER_DUP_FIELDNAME') {
+					console.error('Error ensuring category column:', err);
+				}
+			}
 		});
 	},
 
