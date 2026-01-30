@@ -39,6 +39,7 @@
                 <th>Total</th>
                 <th>Payment</th>
                 <th>Status</th>
+                <th>Refund</th>
                 <th>Date</th>
                 <th>Items</th>
               </tr>
@@ -79,6 +80,27 @@
                         <%= order.status %>
                       </span>
                     </form>
+                  </td>
+                  <td>
+                    <div class="mb-2">
+                      <span class="badge bg-light text-dark border"><%= order.refundStatus || 'None' %></span>
+                    </div>
+                    <% if (order.refundRequestReason) { %>
+                      <div class="small text-muted mb-2">Reason: <%= order.refundRequestReason %></div>
+                    <% } %>
+                    <% if (order.refundTransactionId) { %>
+                      <div class="small text-muted mb-2">Refund ID: <%= order.refundTransactionId %></div>
+                    <% } %>
+                    <% if ((order.paymentMethod === 'PayPal' || order.paymentMethod === 'Stripe') && order.refundStatus === 'Requested') { %>
+                      <div class="d-flex gap-2">
+                        <form action="/admin/orders/<%= order.id %>/refund" method="POST" onsubmit="return confirm('Approve and process refund?');">
+                          <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                        </form>
+                        <form action="/admin/orders/<%= order.id %>/refund-reject" method="POST" onsubmit="return confirm('Reject refund request?');">
+                          <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                        </form>
+                      </div>
+                    <% } %>
                   </td>
                   <td><small><%= order.dateFormatted %></small></td>
                   <td class="text-start">
