@@ -7,7 +7,7 @@ const OrderModel = {
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 userId INT NOT NULL,
                 total DECIMAL(10,2) NOT NULL,
-                transactionId VARCHAR(50) NOT NULL,
+                transactionId VARCHAR(255) NOT NULL,
                 date DATETIME NOT NULL,
                 fullName VARCHAR(255) NOT NULL,
                 email VARCHAR(255) NOT NULL,
@@ -15,6 +15,12 @@ const OrderModel = {
                 address TEXT NOT NULL,
                 notes TEXT NULL,
                 paymentMethod VARCHAR(50) NOT NULL,
+                refundStatus VARCHAR(20) NOT NULL DEFAULT 'None',
+                refundRequestReason TEXT NULL,
+                refundRequestedAt DATETIME NULL,
+                refundProcessedAt DATETIME NULL,
+                refundProcessedBy INT NULL,
+                refundTransactionId VARCHAR(255) NULL,
                 status VARCHAR(50) NOT NULL DEFAULT 'Pending'
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         `;
@@ -32,11 +38,37 @@ const OrderModel = {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         `;
 
+        const alterStatements = [
+            `ALTER TABLE orders MODIFY transactionId VARCHAR(255) NOT NULL`,
+            `ALTER TABLE orders ADD COLUMN refundStatus VARCHAR(20) NOT NULL DEFAULT 'None'`,
+            `ALTER TABLE orders ADD COLUMN refundRequestReason TEXT NULL`,
+            `ALTER TABLE orders ADD COLUMN refundRequestedAt DATETIME NULL`,
+            `ALTER TABLE orders ADD COLUMN refundProcessedAt DATETIME NULL`,
+            `ALTER TABLE orders ADD COLUMN refundProcessedBy INT NULL`,
+            `ALTER TABLE orders ADD COLUMN refundTransactionId VARCHAR(255) NULL`
+        ];
+
         connection.query(createOrdersTable, (ordersErr) => {
             if (ordersErr) console.error('Error ensuring orders table:', ordersErr);
             connection.query(createOrderItemsTable, (itemsErr) => {
                 if (itemsErr) console.error('Error ensuring order_items table:', itemsErr);
-                if (callback) callback(itemsErr || ordersErr);
+                let pending = alterStatements.length;
+                let firstError = null;
+
+                const done = () => {
+                    if (callback) callback(itemsErr || ordersErr || firstError);
+                };
+
+                alterStatements.forEach((stmt) => {
+                    connection.query(stmt, (alterErr) => {
+                        if (alterErr && alterErr.code !== 'ER_DUP_FIELDNAME') {
+                            console.error('Error updating orders table:', alterErr);
+                            if (!firstError) firstError = alterErr;
+                        }
+                        pending -= 1;
+                        if (pending === 0) done();
+                    });
+                });
             });
         });
     },
@@ -132,7 +164,8 @@ const OrderModel = {
 
     getOrdersForUser(userId, callback) {
         const orderQuery = `
-            SELECT id, total, transactionId, date, paymentMethod, status
+            SELECT id, total, transactionId, date, paymentMethod, status,
+                   refundStatus, refundRequestReason, refundRequestedAt, refundProcessedAt, refundTransactionId
             FROM orders
             WHERE userId = ?
             ORDER BY date DESC
@@ -165,6 +198,12 @@ const OrderModel = {
                 o.date,
                 o.paymentMethod,
                 o.status,
+                o.refundStatus,
+                o.refundRequestReason,
+                o.refundRequestedAt,
+                o.refundProcessedAt,
+                o.refundProcessedBy,
+                o.refundTransactionId,
                 u.username AS existingUsername,
                 u.email AS existingUserEmail
             FROM orders o
@@ -192,6 +231,53 @@ const OrderModel = {
 
     updateOrderStatus(orderId, status, callback) {
         connection.query('UPDATE orders SET status = ? WHERE id = ?', [status, orderId], callback);
+    },
+
+    getOrderById(orderId, callback) {
+        const query = `
+            SELECT *
+            FROM orders
+            WHERE id = ?
+            LIMIT 1
+        `;
+        connection.query(query, [orderId], (err, rows) => {
+            if (err) return callback(err);
+            callback(null, rows && rows.length ? rows[0] : null);
+        });
+    },
+
+    requestRefund(orderId, userId, reason, callback) {
+        const query = `
+            UPDATE orders
+            SET refundStatus = 'Requested',
+                refundRequestReason = ?,
+                refundRequestedAt = NOW()
+            WHERE id = ? AND userId = ? AND refundStatus = 'None'
+        `;
+        connection.query(query, [reason || null, orderId, userId], callback);
+    },
+
+    markRefundRejected(orderId, adminId, callback) {
+        const query = `
+            UPDATE orders
+            SET refundStatus = 'Rejected',
+                refundProcessedAt = NOW(),
+                refundProcessedBy = ?
+            WHERE id = ? AND refundStatus = 'Requested'
+        `;
+        connection.query(query, [adminId, orderId], callback);
+    },
+
+    markRefunded(orderId, adminId, refundTransactionId, callback) {
+        const query = `
+            UPDATE orders
+            SET refundStatus = 'Refunded',
+                refundProcessedAt = NOW(),
+                refundProcessedBy = ?,
+                refundTransactionId = ?
+            WHERE id = ? AND refundStatus = 'Requested'
+        `;
+        connection.query(query, [adminId, refundTransactionId, orderId], callback);
     }
 };
 

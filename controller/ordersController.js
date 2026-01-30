@@ -90,18 +90,18 @@ const ordersController = {
         OrderModel.getOrdersForUser(userId, (err, orders) => {
             if (err) {
                 console.error('ERROR fetching orders:', err);
-                return res.render('orderHistory', { orders: [], user: req.session.user });
+                return res.render('orderHistory', { orders: [], user: req.session.user, messages: req.flash('success'), errors: req.flash('error') });
             }
 
             if (!orders.length) {
-                return res.render('orderHistory', { orders: [], user: req.session.user });
+                return res.render('orderHistory', { orders: [], user: req.session.user, messages: req.flash('success'), errors: req.flash('error') });
             }
 
             const orderIds = orders.map(order => order.id);
             OrderModel.getItemsForOrders(orderIds, (itemErr, items) => {
                 if (itemErr) {
                     console.error('ERROR fetching order items:', itemErr);
-                    return res.render('orderHistory', { orders: [], user: req.session.user });
+                    return res.render('orderHistory', { orders: [], user: req.session.user, messages: req.flash('success'), errors: req.flash('error') });
                 }
 
                 const itemsByOrder = {};
@@ -124,8 +124,49 @@ const ordersController = {
 
                 return res.render('orderHistory', {
                     orders,
-                    user: req.session.user
+                    user: req.session.user,
+                    messages: req.flash('success'),
+                    errors: req.flash('error')
                 });
+            });
+        });
+    },
+
+    requestRefund(req, res) {
+        const userId = req.session.user.id;
+        const orderId = parseInt(req.params.id, 10);
+        const reason = (req.body && req.body.reason) ? req.body.reason.trim() : '';
+
+        if (Number.isNaN(orderId)) {
+            req.flash('error', 'Invalid order.');
+            return res.redirect('/orderHistory');
+        }
+
+        OrderModel.getOrderById(orderId, (err, order) => {
+            if (err || !order || order.userId !== userId) {
+                req.flash('error', 'Order not found.');
+                return res.redirect('/orderHistory');
+            }
+
+            if (order.paymentMethod !== 'PayPal' && order.paymentMethod !== 'Stripe') {
+                req.flash('error', 'Refunds are only available for PayPal or Stripe payments.');
+                return res.redirect('/orderHistory');
+            }
+
+            if (order.refundStatus && order.refundStatus !== 'None') {
+                req.flash('error', 'Refund already requested or processed.');
+                return res.redirect('/orderHistory');
+            }
+
+            OrderModel.requestRefund(orderId, userId, reason, (updateErr, result) => {
+                if (updateErr || result.affectedRows === 0) {
+                    console.error('ERROR requesting refund:', updateErr);
+                    req.flash('error', 'Failed to request refund.');
+                    return res.redirect('/orderHistory');
+                }
+
+                req.flash('success', 'Refund request submitted.');
+                return res.redirect('/orderHistory');
             });
         });
     }
